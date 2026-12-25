@@ -479,3 +479,7 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 .pcPart b{font-size:15px}.pcPart span,.pcPart small{font-size:12px;color:var(--dim)}.pcPart small{color:var(--acc);font-weight:700;margin-top:auto}
 .pcNote{max-width:900px;width:100%;margin:16px auto 0;color:var(--dim);font-size:12px}
 @media(max-width:720px){#partCatalogue{padding-left:12px;padding-right:12px}.pcHead h2{font-size:23px}.pcGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pcPart{min-height:166px;padding:10px}.pcPart svg{height:76px}}
+
+.pcSearch{display:block;width:min(900px,100%);min-height:48px;margin:0 auto 14px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:500 15px var(--font);outline-offset:3px}
+.pcSearch::placeholder{color:var(--dim)}
+@media(max-width:720px){.pcCategories{overflow-x:auto;padding-bottom:4px}.pcCategories button{flex:none;padding:0 13px}.pcSearch{font-size:16px}}
