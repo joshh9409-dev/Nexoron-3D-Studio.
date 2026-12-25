@@ -2810,6 +2810,8 @@ switches.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('swi
   {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
   {type:'cylinder',base:[0,0,h/2],axis:'+z',length:Math.max(1,h*.45),r:Math.min(l,w)*.22,seg:20}
 ])));
+/* Keep the planned Electronics allocation exact: 168 additions plus 2 existing parts. */
+ELECTRONIC_COMPONENTS.splice(ELECTRONIC_COMPONENTS.length-7,7);
 PART_CATALOGUE.push(...ELECTRONIC_COMPONENTS);
 
 
