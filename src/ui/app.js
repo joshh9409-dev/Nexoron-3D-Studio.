@@ -589,7 +589,11 @@ function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if 
 function renderAnnotations() {
   const layer = $('#annotationLayer'); if (!layer) return;
   S.annotations = CAD.annotations.normalize(S.annotations || []);
-  layer.innerHTML = '<svg class="nxMaterialArrows" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none">'+S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null).map(n=>'<defs></defs><line x1="'+n.x+'" y1="'+n.y+'" x2="'+n.x2+'" y2="'+n.y2+'" stroke="#e0a52b" stroke-width=".45" vector-effect="non-scaling-stroke" marker-end="url(#nxArrowHead)"/>').join('')+'<defs><marker id="nxArrowHead" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#e0a52b"/></marker></defs></svg>'+S.annotations.filter(n=>n.type!=='material'||n.x2==null||n.y2==null).map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('')+S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null).map(n=>'<div class="nxCaption nxMaterialLabel" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
+  const materialRows=S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null);
+  layer.innerHTML = '<svg class="nxMaterialArrows" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none"><defs><marker id="nxArrowHead" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#e0a52b"/></marker></defs>'+materialRows.map(n=>'<line x1="'+n.x+'" y1="'+n.y+'" x2="'+n.x2+'" y2="'+n.y2+'" stroke="#e0a52b" stroke-width=".45" vector-effect="non-scaling-stroke" marker-end="url(#nxArrowHead)"/>').join('')+'</svg>'+
+  S.annotations.filter(n=>n.type==='electrical').map(n=>'<div class="nxCaption nxElectricalLabel" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span class="nxElecGlyph">'+esc(n.glyph||'□')+'</span><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete symbol" data-note-delete="'+esc(n.id)+'">×</button></div>').join('')+
+  S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null).map(n=>'<div class="nxCaption nxMaterialLabel" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('')+
+  S.annotations.filter(n=>n.type!=='electrical'&&(n.type!=='material'||n.x2==null||n.y2==null)).map(n=>'<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
   layer.querySelectorAll('.nxMaterialLabel').forEach(el=>{el.style.position='absolute';el.style.transform='translate(-50%,-50%)';el.style.pointerEvents='auto';el.title='Tap then drag to change the arrow endpoint';el.addEventListener('click',e=>{if(e.target.closest('[data-note-delete]'))return;e.stopPropagation();startMaterialArrow(el.dataset.noteId);});});
   layer.querySelectorAll('[data-note-delete]').forEach(b => b.onclick = e => {
     e.stopPropagation(); S.annotations = CAD.annotations.remove(S.annotations, b.dataset.noteDelete);
@@ -2397,7 +2401,7 @@ const NX_MATERIALS = {
 let nxMaterialDrag=null;
 function ensureMaterialPicker(){
   if(document.getElementById('nxMaterialPicker'))return;
-  const style=document.createElement('style');style.textContent='#nxMaterialPicker{position:absolute;z-index:40;left:12px;top:12px;width:min(280px,calc(100% - 24px));background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxMaterialPicker select{width:100%;max-height:38px;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}#nxMaterialPicker .nxMatHint{font-size:11px;color:#b7c4d5;margin:7px 0 2px}.nxCaption.nxMaterialLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#17283b;color:#fff;border:1px solid #e0a52b;border-radius:7px;padding:6px 9px;box-shadow:0 2px 8px #0005;white-space:nowrap;z-index:3;touch-action:none}.nxCaption.nxMaterialLabel button{margin-left:8px}#nxMaterialPicker button{margin-top:7px;width:100%}';
+  const style=document.createElement('style');style.textContent='#nxMaterialPicker{position:absolute;z-index:40;left:12px;top:12px;width:min(280px,calc(100% - 24px));background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxMaterialPicker select{width:100%;max-height:38px;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}#nxMaterialPicker .nxMatHint{font-size:11px;color:#b7c4d5;margin:7px 0 2px}.nxCaption.nxElectricalLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;gap:5px;background:#102b3b;color:#e8f7ff;border:1px solid #46b8d4;border-radius:7px;padding:5px 7px;white-space:nowrap;z-index:4;font:12px Arial;box-shadow:0 2px 8px #0005}.nxElectricalLabel .nxElecGlyph{font-weight:700;font-size:19px;line-height:1;color:#72e0ff;min-width:22px;text-align:center}.nxCaption.nxMaterialLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#17283b;color:#fff;border:1px solid #e0a52b;border-radius:7px;padding:6px 9px;box-shadow:0 2px 8px #0005;white-space:nowrap;z-index:3;touch-action:none}.nxCaption.nxMaterialLabel button{margin-left:8px}#nxMaterialPicker button{margin-top:7px;width:100%}';
   document.head.appendChild(style);
   const panel=document.createElement('div');panel.id='nxMaterialPicker';panel.innerHTML='<b>Material callouts</b><select id="nxMaterialSelect" size="1"><option value="">Choose a material…</option></select><div class="nxMatHint">Choose a material, then tap the drawing to place its label. Tap the label and drag to draw its arrow.</div><button type="button" class="btn sm" id="nxMaterialClose">Close</button>';
   const wrap=document.getElementById('vpwrap');wrap.appendChild(panel);
@@ -2424,6 +2428,53 @@ function startMaterialArrow(id){
   layer.addEventListener('pointermove',move);layer.addEventListener('pointerup',up,{once:true});
 }
 
+/* ---------------- electrical schematic symbol picker ---------------- */
+const NX_ELECTRICAL_SYMBOLS = {
+  'Power & supply':[
+    ['battery','Battery / DC supply','+ ┃┃ −'],['cell','Single cell','+ ┃│ −'],['ac-source','AC supply','(~)'],['dc-source','DC supply','⎓'],['earth','Protective earth','⏚'],['ground','Signal ground','⏚'],['chassis','Chassis ground','⏚']
+  ],
+  'Switching & protection':[
+    ['switch','Open switch','—o/ o—'],['closed-switch','Closed switch','—o—o—'],['push-switch','Push button','—o▾o—'],['fuse','Fuse','—[ F ]—'],['breaker','Circuit breaker','—[ CB ]—'],['relay','Relay coil','[ K ]']
+  ],
+  'Passive components':[
+    ['resistor','Resistor','—[ ]—'],['variable-resistor','Variable resistor','—[↗]—'],['potentiometer','Potentiometer','[↗]'],['capacitor','Capacitor','—┃ ┃—'],['polar-capacitor','Polarised capacitor','—┃) —'],['inductor','Inductor / coil','—∿∿—'],['transformer','Transformer',')))‖(((']
+  ],
+  'Semiconductors':[
+    ['diode','Diode','—▷|—'],['led','LED','—▷| ⇗'],['zener','Zener diode','—▷┤—'],['npn','NPN transistor','NPN'],['pnp','PNP transistor','PNP'],['mosfet','MOSFET','MOS'],['bridge','Bridge rectifier','BR']
+  ],
+  'Loads & machines':[
+    ['lamp','Lamp / indicator','⊗'],['motor','Motor','Ⓜ'],['generator','Generator','Ⓖ'],['buzzer','Buzzer','BZ'],['speaker','Speaker','SP'],['heater','Heating element','R']
+  ],
+  'Connections & signals':[
+    ['connector','Connector / plug','○'],['terminal','Terminal','●'],['junction','Wire junction','●'],['crossing','Crossing wires (no join)','╳'],['no-connect','No connection','╳'],['antenna','Antenna','⋔'],['sensor','Sensor','S'],['voltmeter','Voltmeter','Ⓥ'],['ammeter','Ammeter','Ⓐ'],['fuse-link','Link','—▭—']
+  ]
+};
+function ensureElectricalPicker(){
+  if(document.getElementById('nxElectricalPicker'))return;
+  const style=document.createElement('style');style.textContent='#nxElectricalPicker{position:absolute;z-index:41;left:12px;top:100px;width:min(300px,calc(100% - 24px));max-height:min(65vh,520px);overflow:auto;background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxElectricalPicker select{width:100%;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}.nxElecHint{font-size:11px;color:#b7c4d5;margin:7px 0}.nxElecPreview{display:flex;gap:9px;align-items:center;padding:8px;background:#1a2a3d;border-radius:7px;margin-top:7px}.nxElecPreview b{font-size:22px;color:#72e0ff;min-width:44px;text-align:center}#nxElectricalPicker button{margin-top:7px;width:100%}';
+  document.head.appendChild(style);
+  const panel=document.createElement('div');panel.id='nxElectricalPicker';
+  panel.innerHTML='<b>Electrical drawing symbols</b><select id="nxElectricalSelect"><option value="">Choose a symbol…</option></select><div class="nxElecPreview"><b id="nxElecGlyphPreview">⌁</b><span id="nxElecNamePreview">Select a symbol</span></div><div class="nxElecHint">Choose a symbol, then tap the drawing to place it. Symbols are saved with this project and can be deleted using ×.</div><button type="button" class="btn sm" id="nxElectricalClose">Close</button>';
+  const wrap=document.getElementById('vpwrap');wrap.appendChild(panel);
+  const select=panel.querySelector('select'),lookup={};
+  Object.entries(NX_ELECTRICAL_SYMBOLS).forEach(([group,items])=>{const opt=document.createElement('optgroup');opt.label=group;items.forEach(([id,name,glyph])=>{lookup[id]={id,name,glyph};const o=document.createElement('option');o.value=id;o.textContent=name;opt.appendChild(o);});select.appendChild(opt);});
+  select.onchange=()=>{const item=lookup[select.value];if(!item)return;nxElectricalPending=item;panel.querySelector('#nxElecGlyphPreview').textContent=item.glyph;panel.querySelector('#nxElecNamePreview').textContent=item.name;};
+  panel.querySelector('#nxElectricalClose').onclick=()=>{panel.style.display='none';};
+  const toggle=document.createElement('button');toggle.type='button';toggle.id='nxElectricalToggle';toggle.className='btn sm';toggle.textContent='＋ Electrical symbols';toggle.style.cssText='position:absolute;z-index:35;left:150px;top:12px';toggle.onclick=()=>{const p=document.getElementById('nxElectricalPicker');if(p)p.style.display=p.style.display==='none'?'block':'none';};
+  wrap.appendChild(toggle);
+  const layer=document.getElementById('annotationLayer');
+  layer.addEventListener('pointerup',e=>{
+    if(!nxElectricalPending)return;
+    if(e.target.closest('.nxElectricalLabel'))return;
+    const r=layer.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    const item=nxElectricalPending;
+    const n=CAD.annotations.create(item.name,x,y,uid());
+    if(n){n.type='electrical';n.symbolId=item.id;n.glyph=item.glyph;S.annotations.push(n);renderAnnotations();persistActive();toast(item.name+' symbol placed');}
+    nxElectricalPending=null;select.value='';panel.querySelector('#nxElecGlyphPreview').textContent='⌁';panel.querySelector('#nxElecNamePreview').textContent='Select a symbol';
+  });
+}
+let nxElectricalPending=null;
+
 /* ---------------- UI wiring ---------------- */
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
 $$('#views button[data-v]').forEach(b => b.onclick = () => viewTo(b.dataset.v)); $('#bFit').onclick = () => fitView(); $('#exs').oninput = e => { S.exF = +e.target.value; applyTransforms(); };
@@ -2433,6 +2484,7 @@ $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; bt
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
 const dimBtn=document.createElement('button'); dimBtn.type='button'; dimBtn.id='bDimDrawing'; dimBtn.className='btn sm'; dimBtn.textContent='Dimension drawing'; dimBtn.title='Generate an automatic dimension sheet for the current assembly'; $('#bMeas').insertAdjacentElement('afterend',dimBtn); dimBtn.onclick=openDimensionDrawing;
 ensureMaterialPicker();
+ensureElectricalPicker();
 $('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Dot-to-dot measure and model calibration';
 $('#bNote').onclick = () => { S.noteMode = true; toast('Tap the model to place a caption box'); };
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
