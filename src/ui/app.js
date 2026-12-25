@@ -3263,6 +3263,47 @@ lightingFamilies.forEach(([kind,label,w,h,d])=>{
 });
 PART_CATALOGUE.push(...LIGHTING_COMPONENT_PARTS);
 
+/* Audio components: 45 new models plus 5 existing entries = 50. */
+function audioPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('audio-'+id,name,'Audio',dims,'printed',prims,note||'simplified editable audio-component envelope; acoustic response, impedance, power handling and connector wiring are not specified');
+}
+const AUDIO_COMPONENT_PARTS=[];
+const audioFamilies=[
+ ['dynamic-driver','Dynamic speaker driver',45,45,22],
+ ['full-range-driver','Full-range speaker driver',65,65,28],
+ ['subwoofer-driver','Subwoofer driver',180,180,90],
+ ['compression-driver','Compression driver',90,90,75],
+ ['horn-waveguide','Horn waveguide',130,130,100],
+ ['headphone-driver','Headphone driver',40,40,12],
+ ['ceiling-speaker','Ceiling speaker assembly',200,200,75],
+ ['panel-speaker','Panel speaker assembly',150,100,35],
+ ['audio-jack','Audio jack socket',12,12,18]
+];
+audioFamilies.forEach(([kind,label,w,h,d],i)=>{
+ const variants=i===8?5:5;
+ for(let v=1;v<=variants;v++){
+  const scale=.7+v*.12,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[];
+  if(kind.includes('driver')){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.48,seg:32});
+   prims.push({type:'tube',base:[0,0,-D*.15],axis:'+z',length:D*.7,outer:Math.min(W,H)*.52,inner:Math.min(W,H)*.42,seg:32});
+   prims.push({type:'cylinder',base:[0,0,D*.3],axis:'+z',length:D*.18,r:Math.min(W,H)*.38,seg:32});
+  } else if(kind==='horn-waveguide'){
+   prims.push({type:'cone',base:[0,0,-D/2],axis:'+z',length:D,r1:Math.min(W,H)*.12,r2:Math.min(W,H)*.5,seg:32});
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer:Math.min(W,H)*.5,inner:Math.min(W,H)*.43,seg:32});
+  } else if(kind==='audio-jack'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:D*.8,r:Math.min(W,H)*.25,seg:24});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:Math.max(2,D*.08),r:Math.min(W,H)*.4,seg:28});
+  }
+  AUDIO_COMPONENT_PARTS.push(audioPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...AUDIO_COMPONENT_PARTS);
+
+
 
 
 
