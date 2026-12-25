@@ -49,6 +49,31 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
   });
 
 
+  console.log('measurement and annotations');
+  await t('measurement parser handles millimetres, inches and fractional inches', () => {
+    near(CAD.measurement.parseLengthMm('250 mm'),250,1e-9);
+    near(CAD.measurement.parseLengthMm('9 7/8 in'),250.825,1e-9);
+    near(CAD.measurement.parseLengthMm('1/2"'),12.7,1e-9);
+    near(CAD.measurement.parseLengthMm('10'),254,1e-9);
+    ok(Number.isNaN(CAD.measurement.parseLengthMm('not a measurement')));
+  });
+  await t('calibration factor rejects zero, non-finite and extreme ratios', () => {
+    near(CAD.measurement.calibrationFactor(100,250),2.5,1e-9);
+    eq(CAD.measurement.calibrationFactor(0,250),null);
+    eq(CAD.measurement.calibrationFactor(100,0),null);
+    eq(CAD.measurement.calibrationFactor(1,1000),null);
+    eq(CAD.measurement.calibrationFactor(100,NaN),null);
+  });
+  await t('annotations clamp viewport positions, trim text and remove safely', () => {
+    const A=CAD.annotations;
+    const item=A.create('  front view  ',125,-10,'note-1');
+    eq(item.text,'front view');eq(item.x,100);eq(item.y,0);
+    const rows=A.normalize([item,{id:'note-2',text:'',x:50,y:50},{id:'note-3',text:'x'.repeat(520),x:25,y:75}]);
+    eq(rows.length,2);eq(rows[1].text.length,500);
+    const point=A.fromPixel(250,50,500,200);eq(point.x,50);eq(point.y,25);
+    const removed=A.remove(rows,'note-1');eq(removed.length,1);eq(removed[0].id,'note-3');
+    eq(A.fromPixel(10,10,0,0).x,0);
+  });
   console.log('3D exchange exports');
   await t('3MF export creates a valid package with a non-empty triangle mesh', () => {
     const M=CAD.buildSpec(load('bookshelf'));
