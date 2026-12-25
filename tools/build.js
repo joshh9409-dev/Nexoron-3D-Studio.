@@ -7,5 +7,6 @@ const examples = {}; JSON.parse(rd('examples/index.json')).forEach(e => { exampl
 const js = 'window.EXAMPLES=' + JSON.stringify(examples) + ';\n' + order.map(f => rd('src/' + f)).join('\n');
 html = html.replace('<link rel="stylesheet" href="src/ui/style.css">', () => '<style>' + rd('src/ui/style.css') + '</style>');
 html = html.replace(/<script src="src\/[^"]+"><\/script>\n?/g, '').replace('</body>', () => '<script>\n' + js.replace(/<\/script>/gi, '<\\/script>') + '\n</script>\n</body>');
-fs.mkdirSync(path.join(root, 'dist'), { recursive: true }); fs.writeFileSync(path.join(root, 'dist/image-to-cad.html'), html); fs.writeFileSync(path.join(root, 'dist/index.html'), html);
+fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
+for (const asset of ['manifest.webmanifest', 'app-icon.svg']) fs.copyFileSync(path.join(root, asset), path.join(root, 'dist', asset)); fs.writeFileSync(path.join(root, 'dist/image-to-cad.html'), html); fs.writeFileSync(path.join(root, 'dist/index.html'), html);
 console.log('wrote dist/image-to-cad.html', (html.length / 1024).toFixed(0) + ' KB,', Object.keys(examples).length + ' examples embedded');
