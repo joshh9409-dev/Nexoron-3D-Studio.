@@ -2892,6 +2892,76 @@ actuators.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('actuator-'+
 ])));
 PART_CATALOGUE.push(...MOTOR_ACTUATOR_PARTS);
 
+/* Bearings and bushes category expansion: 70 editable component models. */
+function bearingPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('bearing-'+id,name,'Bearings and bushes',dims,'steel',prims,note||'simplified bearing envelope; internal raceway, seals and load ratings are not manufacturing specifications');
+}
+const BEARING_BUSH_PARTS=[];
+const deepGroove=[
+ ['608',8,22,7],['6000',10,26,8],['6001',12,28,8],['6002',15,32,9],
+ ['6003',17,35,10],['6004',20,42,12],['6005',25,47,12],['6006',30,55,13],
+ ['6007',35,62,14],['6008',40,68,15],['6009',45,75,16],['6010',50,80,16],
+ ['6200',10,30,9],['6201',12,32,10],['6202',15,35,11],['6203',17,40,12],
+ ['6204',20,47,14],['6205',25,52,15],['6206',30,62,16],['6207',35,72,17],
+ ['6208',40,80,18],['6209',45,85,19],['6210',50,90,20],['6304',20,52,15],
+ ['6305',25,62,17],['6306',30,72,19],['6307',35,80,21],['6308',40,90,23]
+];
+deepGroove.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('deep-groove-'+code,'Deep-groove ball bearing '+code,'Ø'+od+' × Ø'+bore+' × '+w+' mm',[
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od/2,inner:bore/2,seg:40},
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od*.39,inner:bore*.34,seg:40}
+])));
+const flanged=[
+ ['F608',8,22,7],['F6000',10,26,8],['F6001',12,28,8],['F6002',15,32,9],
+ ['F6200',10,30,9],['F6201',12,32,10],['F6202',15,35,11],['F6203',17,40,12]
+];
+flanged.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('flanged-'+code,'Flanged ball bearing '+code,'Ø'+od+' × Ø'+bore+' × '+w+' mm',[
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od/2,inner:bore/2,seg:36},
+ {type:'cylinder',base:[0,0,-w/2-1],axis:'+z',length:2,r:od*.58,seg:36},
+ {type:'cylinder',base:[0,0,-w/2-1],axis:'+z',length:2,r:od*.36,seg:36}
+])));
+const thrust=[
+ ['51100',10,24,9],['51101',12,26,9],['51102',15,28,9],['51103',17,30,9],
+ ['51104',20,35,10],['51105',25,42,11]
+];
+thrust.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('thrust-'+code,'Thrust ball bearing '+code,'Ø'+od+' × Ø'+bore+' × '+w+' mm',[
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od/2,inner:bore/2,seg:36},
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od*.38,inner:od*.28,seg:36}
+])));
+const bushes=[
+ ['sleeve-6x8x10',6,8,10],['sleeve-8x10x12',8,10,12],['sleeve-10x12x15',10,12,15],
+ ['sleeve-12x14x15',12,14,15],['sleeve-15x17x20',15,17,20],['sleeve-20x23x25',20,23,25],
+ ['sleeve-25x28x30',25,28,30],['sleeve-30x34x35',30,34,35],
+ ['flanged-6x8x10',6,8,10],['flanged-8x10x12',8,10,12],
+ ['flanged-10x12x15',10,12,15],['flanged-12x14x15',12,14,15],
+ ['flanged-15x17x20',15,17,20],['flanged-20x23x25',20,23,25],
+ ['polymer-8x10x12',8,10,12],['polymer-10x12x15',10,12,15],
+ ['polymer-12x14x15',12,14,15],['polymer-20x23x25',20,23,25],
+ ['bronze-10x12x15',10,12,15],['bronze-20x23x25',20,23,25]
+];
+bushes.forEach(([code,bore,od,l])=>BEARING_BUSH_PARTS.push(bearingPart('bush-'+code,'Sleeve bush '+code,'Ø'+od+' × Ø'+bore+' × '+l+' mm',[
+ {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:od/2,inner:bore/2,seg:32}
+])));
+const linearGuides=[
+ ['LM6UU',6,12,19],['LM8UU',8,15,24],['LM10UU',10,19,29],
+ ['LM12UU',12,21,30],['LM16UU',16,28,37],['LM20UU',20,32,42],
+ ['LM25UU',25,40,59],['LM30UU',30,45,64]
+];
+linearGuides.forEach(([code,bore,od,l])=>BEARING_BUSH_PARTS.push(bearingPart('linear-'+code,'Linear ball bushing '+code,'Ø'+od+' × Ø'+bore+' × '+l+' mm',[
+ {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:od/2,inner:bore/2,seg:36},
+ {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:od*.36,inner:od*.28,seg:36}
+])));
+const rollers=[
+ ['needle-8x12x10',8,12,10],['needle-10x14x12',10,14,12],
+ ['needle-12x16x12',12,16,12],['needle-15x21x15',15,21,15],
+ ['cam-follower-16',6,16,12],['cam-follower-19',8,19,12]
+];
+rollers.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('roller-'+code,'Needle roller / cam follower '+code,'Ø'+od+' × Ø'+bore+' × '+w+' mm',[
+ {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od/2,inner:bore/2,seg:32},
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:od*.16,seg:24}
+])));
+PART_CATALOGUE.push(...BEARING_BUSH_PARTS);
+
+
 
 
 
