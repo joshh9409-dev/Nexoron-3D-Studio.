@@ -10,6 +10,7 @@ on:
       - "src/**"
       - "tools/build.js"
       - "capacitor.config.json"
+      - "app-icon.svg"
       - ".github/workflows/android-preview.yml"
       - "package.json"
       - "package-lock.json"
@@ -27,14 +28,24 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Install SVG rasteriser
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
       - run: npm ci
       - name: Install Capacitor for the Android wrapper
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets
       - name: Build the web application
         run: npm run build
+      - name: Prepare Nexoron launcher artwork
+        run: |
+          mkdir -p assets
+          rsvg-convert -w 1024 -h 1024 app-icon.svg -o assets/icon-only.png
+          cp assets/icon-only.png assets/splash.png
       - name: Generate and sync Android project
         run: |
           npx cap add android
+          npx @capacitor/assets generate --android --iconBackgroundColor '#020202' --iconBackgroundColorDark '#020202'
           npx cap sync android
       - name: Build debug APK
         run: |
