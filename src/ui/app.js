@@ -491,6 +491,7 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType!=='touch')return;
   touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(touchPoints.size===2){
+    down=null;
     const p=touchPair(); touchGesture={...p, target: S.sel.size===1?[...S.sel][0]:null, rotation: S.sel.size===1?(S.instanceTransforms[[...S.sel][0].instanceKey]?.rotation||[0,0,0]).slice():null};
     controls.enabled=false; e.preventDefault(); e.stopImmediatePropagation();
   }
@@ -519,6 +520,7 @@ cv.addEventListener('pointermove',e=>{
 function endTouchGesture(e){
   if(e.pointerType!=='touch')return;
   touchPoints.delete(e.pointerId);
+  if(touchGesture) down=null;
   if(touchGesture && touchPoints.size<2){
     if(touchGesture.target){pushHist();persistActive();renderInspect();}
     touchGesture=null;controls.enabled=true;S.need=true;
