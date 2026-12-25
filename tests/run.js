@@ -49,6 +49,20 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
   });
 
 
+  console.log('3D exchange exports');
+  await t('3MF export creates a valid package with a non-empty triangle mesh', () => {
+    const M=CAD.buildSpec(load('bookshelf'));
+    const file=CAD.exporter.threeMFFile(M,1,'bookshelf');
+    eq(file.name,'bookshelf.3mf');
+    const entries=CAD.unzipList(file.data);
+    ok(entries.some(x=>x.name==='[Content_Types].xml'&&x.crcOk));
+    ok(entries.some(x=>x.name==='_rels/.rels'&&x.crcOk));
+    const model=entries.find(x=>x.name==='3D/3dmodel.model');
+    ok(model&&model.crcOk,'model part must exist and pass CRC');
+    const xml=new TextDecoder().decode(model.data);
+    ok(/unit="millimeter"/.test(xml));
+    ok(/<vertex /.test(xml)&&/<triangle /.test(xml),'mesh vertices and triangles must be included');
+  });
   console.log('per-instance transforms');
   await t('stable instance keys and safe transform normalization', () => {
     const X = CAD.instanceTransforms;
