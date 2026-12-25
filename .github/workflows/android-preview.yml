@@ -1,0 +1,48 @@
+name: Android preview build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nexoron/component-editor-mvp
+    paths:
+      - "index.html"
+      - "src/**"
+      - "tools/build.js"
+      - "capacitor.config.json"
+      - ".github/workflows/android-preview.yml"
+      - "package.json"
+      - "package-lock.json"
+
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - name: Install Capacitor for the Android wrapper
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - name: Build the web application
+        run: npm run build
+      - name: Generate and sync Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexoron-3d-studio-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
