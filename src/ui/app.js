@@ -2413,10 +2413,11 @@ function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
-    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><button type="button" class="pcPhotoCta" id="pcAssemblyLibrary">My Assemblies</button><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
     pane.querySelector('#pcPrivateLibrary').onclick = openPartLibrary;
+    pane.querySelector('#pcAssemblyLibrary').onclick = openAssemblyLibrary;
     pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
     pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
     pane.querySelector('#pcOpenPhotoPanel').onclick = () => { if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature'); openPartPhotoPanel(); };
@@ -2533,6 +2534,38 @@ function openPartLibraryChoice(parts) {
   panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
   panel.querySelector('#savePrivateParts').onclick=()=>{try{list.forEach(savePrivatePart);panel.classList.remove('open');toast(list.length+' part'+(list.length===1?'':'s')+' saved to My Private Library on this device');}catch(e){toast('Private save failed: '+e.message);}};
   panel.querySelector('#shareCommunityParts').onclick=()=>{const note=panel.querySelector('#libraryChoiceNote');note.textContent='Not uploaded. Community sharing is opt-in, but server publishing is waiting for secure accounts and moderation. Your part remains in this design.';};
+}
+function saveCurrentAssembly() {
+  if(!S.spec)return toast('Open a design first');
+  const suggested=(S.spec.name||'Assembly')+' assembly';
+  const name=prompt('Name this reusable assembly',suggested);
+  if(name==null)return;
+  try{const record=CAD.assemblyLibrary.create(S.spec,{name,ov:S.ov,instanceTransforms:S.instanceTransforms,connectionConstraints:S.connectionConstraints});
+    const rows=CAD.assemblyLibrary.read();rows.unshift(record);CAD.assemblyLibrary.write(rows);
+    toast(record.name+' saved to My Assemblies on this device');
+    openAssemblyLibrary();
+  }catch(e){toast('Could not save assembly: '+e.message);}
+}
+function openAssemblyLibrary() {
+  let panel=$('#assemblyLibraryPanel');
+  if(!panel){panel=document.createElement('section');panel.id='assemblyLibraryPanel';panel.setAttribute('aria-label','Reusable assemblies');panel.className='partLibraryChoice';document.body.appendChild(panel);}
+  const rows=CAD.assemblyLibrary.read();
+  panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>My Assemblies</h2><p>Complete editable assemblies saved privately in this browser. They are not uploaded or synced.</p><button type="button" class="btn pri" id="saveCurrentAssembly" style="width:100%">Save current design as assembly</button><div id="assemblyRows">'+(rows.length?rows.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><div class="caption">'+(x.spec.parts||[]).length+' part types · '+(x.connectionConstraints||[]).length+' connections</div><button type="button" class="btn sm" data-import-assembly="'+esc(x.id)+'">Import into current design</button><button type="button" class="btn sm" data-delete-assembly="'+esc(x.id)+'">Delete</button></div>').join(''):'<p>No assemblies saved yet.</p>')+'</div></div>';
+  document.body.appendChild(panel);panel.classList.add('open');
+  panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
+  panel.querySelector('#saveCurrentAssembly').onclick=saveCurrentAssembly;
+  panel.querySelectorAll('[data-import-assembly]').forEach(b=>b.onclick=()=>{
+    if(!S.spec)return toast('Open a destination design first');
+    const record=CAD.assemblyLibrary.read().find(x=>x.id===b.dataset.importAssembly);if(!record)return;
+    try{const merged=CAD.assemblyLibrary.importInto(S.spec,record);
+      S.instanceTransforms=merged.instanceTransforms;S.connectionConstraints=merged.connectionConstraints;
+      if(!loadSpec(merged.spec,Object.assign({},S.ov),false)){toast('Assembly import was rejected. The destination is unchanged.');return;}
+      setSpecText();panel.classList.remove('open');viewNow('iso');
+      setSel(S.R.filter(r=>Object.values(merged.partMap).includes(r.def.id)));
+      toast(record.name+' imported as editable components');
+    }catch(e){toast('Assembly import failed: '+e.message);}
+  });
+  panel.querySelectorAll('[data-delete-assembly]').forEach(b=>b.onclick=()=>{CAD.assemblyLibrary.write(CAD.assemblyLibrary.read().filter(x=>x.id!==b.dataset.deleteAssembly));openAssemblyLibrary();});
 }
 function openPartLibrary() {
   const rows=readPrivateParts();
