@@ -41,9 +41,9 @@ api.importInto=function(base,record){
     const o={};Object.keys(v).forEach(k=>{let x=v[k];
       if(typeof x==='string'&&['a','b','partId','def','cutId','addId','sourcePartId','targetPartId'].includes(k)&&partMap[x])x=partMap[x];
       else if(typeof x==='string'&&k==='material'&&materialMap[x])x=materialMap[x];
-      else if(typeof x==='string'&&paramMap){x=x.replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t);}
       else if(typeof x==='string'&&['grp','group'].includes(k)&&groupMap[x])x=groupMap[x];
-      else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
+      else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
+      else if(typeof x==='string'&&/[+*/() -]/.test(x)){x=x.replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t);}
       else if(k==='id'&&typeof x==='string'&&String(v.type||'').length&&String(v.id).startsWith('conn-'))x='conn-'+suffix+'-'+x.slice(5);
       o[k]=remap(x,k);
     });return o;
