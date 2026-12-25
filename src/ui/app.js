@@ -2422,6 +2422,22 @@ function openPartCatalogue() {
   }
   drawCatalogue('Magnets'); pane.classList.add('open');
 }
+function openUpgradePanel() {
+  let panel = $('#nexoronUpgrade');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'nexoronUpgrade';
+    panel.setAttribute('role','dialog');
+    panel.setAttribute('aria-modal','true');
+    panel.setAttribute('aria-labelledby','nexUpgradeTitle');
+    panel.innerHTML = '<div class="nxUpgradeCard"><button type="button" class="nxUpgradeClose" aria-label="Close upgrade panel">×</button><small>NEXORON WORKSHOP</small><h2 id="nexUpgradeTitle">Unlock Nexoron Pro</h2><p class="nxUpgradeLead">Keep the core editor. Add the advanced tools when you need them.</p><div class="nxUpgradeFeatures"><div><b>Full parts library</b><span>Search and add a much wider range of components.</span></div><div><b>Photo-based part creation</b><span>Use multiple reference photos to add missing parts to a design.</span></div><div><b>Advanced assembly tools</b><span>More control over component relationships and motion.</span></div><div><b>Expanded exports</b><span>Additional preparation and batch workflows.</span></div></div><div class="nxUpgradePrice"><b>One-off upgrade planned</b><span>No mandatory monthly subscription. Price and checkout will be added after product testing.</span></div><button type="button" class="btn pri nxUpgradeCloseAction">Back to editor</button><p class="nxUpgradeFoot">This prototype does not take payments or activate licences.</p></div>';
+    document.body.appendChild(panel);
+    panel.querySelectorAll('.nxUpgradeClose,.nxUpgradeCloseAction').forEach(b => b.onclick = () => panel.classList.remove('open'));
+    panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
+  }
+  panel.classList.add('open');
+  panel.querySelector('.nxUpgradeClose').focus();
+}
 function drawCatalogue(category) {
   const grid = $('#partCatalogue .pcGrid'); if (!grid) return;
   const editions = CAD.editions;
@@ -2433,6 +2449,14 @@ function drawCatalogue(category) {
   const proOnly = editions && !editions.has('fullPartsLibrary');
   const note = $('#partCatalogue .pcNote');
   if (note) note.textContent = proOnly ? 'Basic includes a starter set. The full searchable parts library is available in Pro. Dimensions are provisional; verify the real part before manufacture.' : 'Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.';
+  let upgradeButton = $('#partCatalogue #pcUpgradePro');
+  if (proOnly && !upgradeButton) {
+    upgradeButton = document.createElement('button');
+    upgradeButton.type = 'button'; upgradeButton.id = 'pcUpgradePro'; upgradeButton.className = 'pcPhotoCta';
+    upgradeButton.textContent = 'Unlock Pro features';
+    upgradeButton.onclick = openUpgradePanel;
+    note && note.parentNode.insertBefore(upgradeButton, note);
+  } else if (!proOnly && upgradeButton) upgradeButton.remove();
   const photo = $('#partCatalogue #pcOpenPhotoPanel');
   if (photo) { photo.hidden = !!(editions && !editions.has('photoPartGeneration')); }
 }
