@@ -529,3 +529,14 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 
 /* Nexoron editable caption boxes */
 #annotationLayer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}.nxCaption{position:absolute;display:flex;align-items:flex-start;gap:6px;max-width:220px;padding:7px 9px;background:rgba(255,250,225,.96);color:#29251b;border:1px solid #b9a66b;border-radius:6px;box-shadow:0 3px 12px rgba(0,0,0,.18);font-size:12px;line-height:1.35;pointer-events:auto}.nxCaption button{border:0;background:transparent;color:#554b35;font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
+
+/* Multi-view photo intake */
+.ppPhotoCount{font-size:12px;font-weight:700;color:var(--acc);margin:8px 0}
+.pcPhotoPreview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.pcPhotoThumb{min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.pcPhotoThumb img{display:block;width:100%;height:92px;object-fit:cover;background:var(--panel2)}
+.pcPhotoThumb>div{padding:7px;display:flex;flex-direction:column;gap:4px}
+.pcPhotoThumb b{font-size:11px}
+.pcPhotoThumb span{font-size:10px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcPhotoThumb button{align-self:flex-start;border:0;background:transparent;color:var(--danger,#c44);font:600 11px var(--font);padding:3px 0;cursor:pointer}
+@media(max-width:420px){.pcPhotoPreview{grid-template-columns:repeat(2,minmax(0,1fr))}.pcPhotoThumb img{height:105px}}
