@@ -645,6 +645,10 @@ function renderInspect() {
       <h3>Assembly constraint</h3>
       <label class="transform-field">Relationship<select id="connectionType">${types}</select></label>
       <div class="caption">${saved ? 'Saved relationship: ' + esc(saved.type) + '. Change the type and save to update it.' : 'Choose the intended relationship. This is a reviewed design constraint, not an automatically inferred joint.'}</div>
+      <div class="grid2" style="margin-top:8px">
+        ${['X','Y','Z'].map((axis,i)=>'<label class="transform-field">Axis '+axis+' (local)<input id="connectionAxis'+i+'" type="number" step="0.01" value="'+Number((saved&&saved.axisA||[1,0,0])[i]).toFixed(2)+'"></label>').join('')}
+      </div>
+      ${saved ? '<button type="button" class="btn sm" data-a="save-axis" style="width:100%;margin-top:6px">Save connection axis</button>' : ''}
       <button type="button" class="btn sm pri" data-a="confirm-contact" style="width:100%;margin-top:8px">${saved ? 'Update connection constraint' : 'Confirm connection relationship'}</button>
       <h3>Change joinery to</h3><div class="matrow jchips" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${chips}</div>
       <h3>Actions</h3><div class="grid2">
@@ -777,6 +781,16 @@ function bindActs() {
     }
     else if (a === 'adjust') setTab('param');
     else if (a === 'aij') startJointRevise(S.target && S.target.method);
+    else if (a === 'save-axis') {
+      const t=S.target;if(!t)return;
+      const pair=[t.cutId||t.a,t.addId||t.b].sort().join('|');
+      const record=S.connectionConstraints.find(c=>[c.a,c.b].sort().join('|')===pair&&c.aKey===t.aKey&&c.bKey===t.bKey);
+      if(!record)return toast('Confirm the connection first');
+      const axis=[0,1,2].map(i=>Number($('#connectionAxis'+i).value));
+      const length=Math.hypot(...axis);if(!Number.isFinite(length)||length<1e-6)return toast('Enter a valid non-zero axis');
+      record.axisA=axis.map(v=>v/length);record.axisB=record.axisA.slice();
+      S.connectionConstraints=CAD.connectionConstraints.normalize(S.connectionConstraints);pushHist();persistActive();renderInspect();toast('Connection axis saved');
+    }
     else if (a === 'confirm-contact') {
       const t = S.target; if (!t) return;
       const aId = t.cutId || t.a, bId = t.addId || t.b, type = $('#connectionType') ? $('#connectionType').value : 'fixed';
