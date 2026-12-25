@@ -2999,6 +2999,70 @@ bracketSizes.forEach(([w,h,t,d],i)=>{
 });
 PART_CATALOGUE.push(...BRACKET_MOUNT_PARTS);
 
+/* Plumbing components: 90 editable parametric models across valves, fittings and water-control hardware. */
+function plumbingPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('plumbing-'+id,name,'Plumbing components',dims,'steel',prims,note||'simplified external plumbing geometry; pressure class, material compatibility and sealing details require specification');
+}
+const PLUMBING_COMPONENT_PARTS=[];
+const valveSeries=[
+ ['ball',15,28],['ball',20,34],['ball',25,42],['ball',32,50],['ball',40,60],
+ ['gate',15,32],['gate',20,38],['gate',25,44],['gate',32,52],['gate',40,62],
+ ['globe',15,36],['globe',20,42],['globe',25,48],['globe',32,58],['globe',40,68],
+ ['check',15,30],['check',20,36],['check',25,42],['check',32,50],['check',40,60],
+ ['butterfly',40,70],['butterfly',50,80],['butterfly',65,95],['butterfly',80,110],['butterfly',100,130],
+ ['solenoid',15,42],['solenoid',20,48],['solenoid',25,56],['pressure-reducing',20,52],['pressure-reducing',25,60]
+];
+valveSeries.forEach(([kind,bore,body])=>{
+ const r=bore/2, h=body/2;
+ PLUMBING_COMPONENT_PARTS.push(plumbingPart('valve-'+kind+'-'+bore,kind.replace(/-/g,' ')+' valve DN'+bore,'DN'+bore+' · body '+body+' mm',[
+  {type:'cylinder',base:[0,0,-body/2],axis:'+z',length:body, r:r*1.65,seg:32},
+  {type:'tube',base:[0,0,-body/2-7],axis:'+z',length:body+14,outer:r*1.25,inner:r,seg:32},
+  {type:'cylinder',base:[0,body*.62,0],axis:'+z',length:10,r:Math.max(5,r*.65),seg:24},
+  {type:'box',min:[-3,body*.62,-3],max:[3,body*.62+24,3]}
+ ]));
+});
+const controlSeries=[
+ ['bib-tap',15,80],['garden-tap',20,95],['pillar-tap',15,160],['basin-mixer',15,140],
+ ['kitchen-mixer',15,210],['bath-mixer',20,180],['shower-mixer',15,125],['thermostatic-mixer',15,150],
+ ['stopcock',15,65],['service-valve',15,55],['double-check',15,90],['hose-union',20,45],
+ ['hose-tail',12,40],['hose-tail',19,48],['water-hammer-arrestor',15,110],
+ ['air-vent',15,70],['float-valve',15,125],['flush-valve',32,105],['cistern-inlet',15,90],
+ ['manifold-2way',20,100],['manifold-3way',20,125],['manifold-4way',25,150],
+ ['manifold-5way',25,175],['manifold-6way',25,200],['filter-housing',20,180],
+ ['y-strainer',20,100],['pressure-gauge-connection',15,60],['drain-cock',15,55],
+ ['radiator-valve',15,75],['thermostatic-radiator-valve',15,95]
+];
+controlSeries.forEach(([kind,bore,len],i)=>{
+ const r=bore/2;
+ PLUMBING_COMPONENT_PARTS.push(plumbingPart('control-'+kind,kind.replace(/-/g,' ')+' DN'+bore,'DN'+bore+' · '+len+' mm',[
+  {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len, r:r*1.35,seg:28},
+  {type:'tube',base:[0,0,-len/2-5],axis:'+z',length:len+10,outer:r*1.15,inner:r,seg:28},
+  {type:'box',min:[-r*1.1,r*1.4,-len*.12],max:[r*1.1,r*1.4+Math.max(12,len*.22),len*.12]},
+  {type:'cylinder',base:[0,r*1.4+Math.max(12,len*.22),0],axis:'+z',length:5,r:Math.max(3,r*.55),seg:20}
+ ]));
+});
+const drainageSeries=[
+ ['p-trap-32',32,75],['p-trap-40',40,90],['p-trap-50',50,105],
+ ['bottle-trap-32',32,85],['bottle-trap-40',40,95],['bottle-trap-50',50,110],
+ ['floor-drain-50',50,100],['floor-drain-75',75,130],['floor-drain-100',100,160],
+ ['gully-75',75,120],['gully-100',100,150],['rodding-eye-75',75,95],
+ ['rodding-eye-100',100,120],['inspection-cap-50',50,70],['inspection-cap-100',100,120],
+ ['rainwater-outlet-75',75,130],['rainwater-outlet-100',100,160],['overflow-pipe-21',21,100],
+ ['waste-32',32,150],['waste-40',40,150],['waste-50',50,180],
+ ['soil-pipe-82',82,200],['soil-pipe-110',110,220],['vent-cowl-110',110,100],
+ ['reducer-40-32',40,75],['reducer-50-40',50,85],['reducer-75-50',75,110],
+ ['socket-40',40,60],['socket-50',50,70],['socket-110',110,100]
+];
+drainageSeries.forEach(([kind,dia,len])=>{
+ const r=dia/2;
+ PLUMBING_COMPONENT_PARTS.push(plumbingPart('drainage-'+kind,kind.replace(/-/g,' ')+' fitting','Ø'+dia+' × '+len+' mm',[
+  {type:'tube',base:[0,0,-len/2],axis:'+z',length:len,outer:r*1.25,inner:r,seg:32},
+  {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:Math.max(5,dia*.12),r:r*1.5,seg:32}
+ ]));
+});
+PART_CATALOGUE.push(...PLUMBING_COMPONENT_PARTS);
+
+
 
 
 
