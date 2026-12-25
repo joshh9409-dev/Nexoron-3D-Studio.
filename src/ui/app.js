@@ -1026,10 +1026,10 @@ async function deliver(base, files) {
   if (isDemo()) { upgradeHint('Export and downloads'); return null; }
   if (!files.length) { toast('Nothing to export'); return null; } const dl = await getDL(), many = files.length > 1, zipIt = () => new Blob([CAD.zip(files.map(f => ({ name: f.name, data: f.data })))], { type: 'application/zip' });
   const info = { files: files.map(f => f.name), tris: files.reduce((s, f) => s + (f.tris || 0), 0) }; window.__lastExport = info;
-  const plain = !many && /\.(csv|html|txt|json)$/.test(files[0].name), stl = !many && /\.stl$/.test(files[0].name);
+  const plain = !many && /\\.(csv|html|txt|json)$/.test(files[0].name), direct3d = !many && /\\.(stl|obj|glb|3mf)$/i.test(files[0].name), stl = !many && /\\.stl$/i.test(files[0].name);
   const hasStl = files.some(f => /\.stl$/i.test(f.name));
-  try { if (dl) { if (plain) { await dl.save({ filename: files[0].name, data: new Blob([files[0].data]) }); toast(files[0].name + ' saved'); } else { await dl.save({ filename: safe(base) + '.zip', data: zipIt() }); toast((many ? files.length + ' files' : files[0].name) + ' saved inside ' + safe(base) + '.zip'); } }
-    else if (plain || stl) { anchorSave(files[0].name, new Blob([files[0].data], { type: 'application/octet-stream' })); toast('Downloaded ' + files[0].name); } else { anchorSave(safe(base) + '.zip', zipIt()); toast('Downloaded ' + safe(base) + '.zip'); }
+  try { if (dl) { if (plain || direct3d) { await dl.save({ filename: files[0].name, data: new Blob([files[0].data]) }); toast(files[0].name + ' saved'); } else { await dl.save({ filename: safe(base) + '.zip', data: zipIt() }); toast((many ? files.length + ' files' : files[0].name) + ' saved inside ' + safe(base) + '.zip'); } }
+    else if (plain || direct3d) { anchorSave(files[0].name, new Blob([files[0].data], { type: 'application/octet-stream' })); toast('Downloaded ' + files[0].name); } else { anchorSave(safe(base) + '.zip', zipIt()); toast('Downloaded ' + safe(base) + '.zip'); }
     if (hasStl && CAD.analytics) CAD.analytics.capture('export_stl', { base: String(base || '').slice(0, 80), files: files.length, runId: (S.lastRun && S.lastRun.runId) || null });
   } catch (e) { toast(e && e.code === 'declined' ? 'Save cancelled' : 'Save failed: ' + (e && e.message || e)); } return info;
 }
@@ -1041,6 +1041,18 @@ function exportSelected() { if (isDemo()) return upgradeHint('STL export'); cons
 function exportGroup(gid) { if (isDemo()) return upgradeHint('STL export'); return deliver(safe(S.M.meta.name) + '_' + gid + '_' + scTag(), CAD.exporter.stlFiles(S.M, [...S.M.defs.values()].filter(d => d.grp === gid), expOpts())); }
 function exportAll() { if (isDemo()) return upgradeHint('STL export'); const f = CAD.exporter.stlFiles(S.M, [...S.M.defs.values()], expOpts()); f.push({ name: 'CUT_LIST.csv', data: cutCSV() }); f.push({ name: 'spec.json', data: jsonOf(S.spec) }); f.push({ name: 'README.txt', data: `${S.M.meta.name}: print-ready parts, scale 1:${S.ex.scale}, bed ${S.ex.bed.join('×')} mm.\nEach part is oriented flat (longest axis X, thinnest Z). Parts too big for the bed are split with a rectangular alignment key (0.2 mm clearance at print scale); _pXYZ = piece index. _xN = quantity needed.\nMesh parts (round / turned) are exported whole. Units mm, Z-up.\n` }); return deliver(safe(S.M.meta.name) + '_all_parts_' + scTag(), f); }
 function exportAssembly() { if (isDemo()) return upgradeHint('3D model export'); const f = CAD.exporter.assemblyFile(S.M, mult(), safe(S.M.meta.name) + '_assembled_' + scTag()); return deliver(safe(S.M.meta.name) + '_assembled', [f]); }
+async function exportExchange(format) {
+  if (isDemo()) return upgradeHint('3D model export');
+  const base=safe(S.M.meta.name)+'_assembled_'+scTag();
+  try {
+    let file;
+    if(format==='obj') file=CAD.exporter.objFile(S.M,mult(),base);
+    else if(format==='glb') file=await CAD.exporter.glbFile(S.M,mult(),base);
+    else if(format==='3mf') file=CAD.exporter.threeMFFile(S.M,mult(),base);
+    else throw new Error('Unsupported export format');
+    return deliver(base,[file]);
+  } catch(e) { toast(format.toUpperCase()+' export failed: '+(e&&e.message||e)); }
+}
 function exportPlates() { if (isDemo()) return upgradeHint('Print preparation and export'); const r = CAD.exporter.plateFiles(S.M, mult(), S.ex.bed, S.ex.split); return deliver(safe(S.M.meta.name) + '_print_plates_' + scTag(), r.files).then(i => { toast(r.plates.length + ' plate(s)' + (r.over.length ? ', ' + r.over.length + ' oversize' : '')); return i; }); }
 function renderExport() {
   const e = S.ex, el = $('#p-export');
@@ -1048,6 +1060,8 @@ function renderExport() {
   <div class="row"><label>Bed X·Y·Z</label><input id="bx" type="number" value="${e.bed[0]}" style="width:60px"><input id="by" type="number" value="${e.bed[1]}" style="width:60px"><input id="bz" type="number" value="${e.bed[2]}" style="width:60px"></div>
   <div class="chk"><input type="checkbox" id="exsp" ${e.split ? 'checked' : ''}><label for="exsp">Split parts that exceed the bed (keyed, 0.2 mm clearance)</label></div><div id="exInfo"></div>
   <h3>Export</h3><div class="grid2"><button class="btn sm" id="eSel">Selected part(s)</button><button class="btn sm" id="eGrp">Group of selection</button><button class="btn sm" id="eAsm">Whole object · 1 STL</button><button class="btn sm" id="eAll">All parts · ZIP</button></div>
+  <div class="grid2" style="margin-top:8px"><button class="btn sm" id="eOBJ">Whole object · OBJ</button><button class="btn sm" id="eGLB">Whole object · GLB</button><button class="btn sm" id="e3MF">Whole object · 3MF</button></div>
+  <div class="card" style="font-size:11px">OBJ for broad CAD compatibility · GLB for 3D viewing · 3MF for modern 3D printing.</div>
   <button class="btn pri sm" id="ePl" style="width:100%;margin-top:8px">Nest everything onto bed plates (STL per plate)</button>
   <div class="grid2" style="margin-top:8px"><button class="btn sm" id="eCsv">Cut list · CSV</button><button class="btn sm" id="eLists">Open Lists tab</button><button class="btn sm" id="eGuide">Build guide · HTML</button><button class="btn sm" id="eSpecDl">Design spec · JSON</button></div>
   <div class="grid2" style="margin-top:8px"><button class="btn sm" id="eStep" ${CAD.shop && CAD.shop.state.jobId ? '' : 'disabled title="Run shop-grade Create for STEP"'} >STEP · shop worker</button><button class="btn sm" id="eSheet">Shop sheet</button></div>
@@ -1061,7 +1075,7 @@ function renderExport() {
   <div class="card"><b>Notes</b>Binary STL, millimetres at the chosen scale, Z-up. Parts lie flat (longest axis on X). Exact (solid) parts split on straight planes with keys; round mesh parts are exported whole and flagged if they exceed the bed. Inside Claude the viewer only saves certain file types, so STLs arrive in a .zip.</div>`;
   const upd = () => { e.scale = +$('#exs2').value; e.bed = [+$('#bx').value || 220, +$('#by').value || 220, +$('#bz').value || 250]; e.split = $('#exsp').checked; info(); renderInspect(); };
   ['exs2', 'bx', 'by', 'bz', 'exsp'].forEach(id => $('#' + id).onchange = upd);
-  $('#eSel').onclick = exportSelected; $('#eGrp').onclick = () => { const f = [...S.sel][0]; f ? exportGroup(f.def.grp) : toast('Select a part to pick its group'); }; $('#eAsm').onclick = exportAssembly; $('#eAll').onclick = exportAll; $('#ePl').onclick = exportPlates;
+  $('#eSel').onclick = exportSelected; $('#eGrp').onclick = () => { const f = [...S.sel][0]; f ? exportGroup(f.def.grp) : toast('Select a part to pick its group'); }; $('#eAsm').onclick = exportAssembly; $('#eAll').onclick = exportAll; $('#ePl').onclick = exportPlates; $('#eOBJ').onclick = () => exportExchange('obj'); $('#eGLB').onclick = () => exportExchange('glb'); $('#e3MF').onclick = () => exportExchange('3mf');
   $('#eCsv').onclick = () => deliver('cut_list', [{ name: safe(S.M.meta.name) + '_cut_list.csv', data: cutCSV() }]); $('#eLists').onclick = () => setTab('lists'); $('#eGuide').onclick = () => window.__guide && window.__guide.save(); $('#eSpecDl').onclick = () => deliver('spec', [{ name: safe(S.M.meta.name) + '.spec.json', data: jsonOf(S.spec) }]);
   $('#eSpecTab').onclick = () => { setTab('spec'); renderSpecPane(); };
   $('#eDataset').onclick = () => exportHitlDataset();
