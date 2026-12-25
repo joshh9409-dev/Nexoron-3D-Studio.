@@ -3230,6 +3230,40 @@ powerModules.forEach(([kind,w,h,d])=>{
 });
 PART_CATALOGUE.push(...BATTERY_POWER_PARTS);
 
+/* Lighting components: 56 new models plus 4 existing entries = 60. */
+function lightingPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('lighting-'+id,name,'Lighting',dims,'printed',prims,note||'simplified editable lighting-component envelope; luminous output, thermal limits, electrical ratings and optical performance are not specified');
+}
+const LIGHTING_COMPONENT_PARTS=[];
+const lightingFamilies=[
+ ['led-panel','LED panel',50,50,8],
+ ['downlight','Recessed LED downlight',75,75,35],
+ ['spotlight','Adjustable spotlight',45,45,70],
+ ['floodlight','LED floodlight',100,80,35],
+ ['streetlight','Streetlight head',180,90,55],
+ ['emergency-light','Emergency light unit',160,55,35],
+ ['indicator-beacon','Indicator beacon',60,60,90]
+];
+lightingFamilies.forEach(([kind,label,w,h,d])=>{
+ for(let variant=1;variant<=8;variant++){
+  const scale=.65+variant*.1,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[
+   {type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]},
+   {type:'box',min:[-W*.42,-H*.42,D/2],max:[W*.42,H*.42,D/2+Math.max(2,D*.08)]}
+  ];
+  if(kind==='spotlight'||kind==='downlight'||kind==='floodlight'){
+   prims.push({type:'cylinder',base:[0,0,D*.42],axis:'+z',length:D*.18,r:Math.min(W,H)*.38,seg:28});
+  } else if(kind==='indicator-beacon'){
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:D*.7,r:Math.min(W,H)*.42,seg:28});
+  } else {
+   prims.push({type:'box',min:[-W*.34,-H*.34,D/2],max:[W*.34,H*.34,D/2+2]});
+  }
+  LIGHTING_COMPONENT_PARTS.push(lightingPart(kind+'-'+variant,label+' size variant '+variant,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...LIGHTING_COMPONENT_PARTS);
+
+
 
 
 
