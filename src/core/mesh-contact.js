@@ -44,10 +44,25 @@
       }
       return p1.clone().addScaledVector(d1,x).distanceToSquared(p2.clone().addScaledVector(d2,y));
     }
+    function segmentHitsTriangle(p0,p1,tri) {
+      const dir=p1.clone().sub(p0), e1=tri.b.clone().sub(tri.a), e2=tri.c.clone().sub(tri.a);
+      const h=v().crossVectors(dir,e2), det=e1.dot(h);
+      if (Math.abs(det)<1e-10) return false;
+      const inv=1/det, sv=p0.clone().sub(tri.a), u=inv*sv.dot(h);
+      if (u<0 || u>1) return false;
+      const q=v().crossVectors(sv,e1), w=inv*dir.dot(q);
+      if (w<0 || u+w>1) return false;
+      const t=inv*e2.dot(q);
+      return t>=-1e-9 && t<=1+1e-9;
+    }
     function triDistance2(a,b) {
       const dx=Math.max(b.min.x-a.max.x,a.min.x-b.max.x,0), dy=Math.max(b.min.y-a.max.y,a.min.y-b.max.y,0), dz=Math.max(b.min.z-a.max.z,a.min.z-b.max.z,0);
       if (dx*dx+dy*dy+dz*dz > best2) return Infinity;
       let d2=Infinity, q=v();
+      for (let i=0;i<3;i++) {
+        if (segmentHitsTriangle(a.p[i],a.p[(i+1)%3],b.tri) ||
+            segmentHitsTriangle(b.p[i],b.p[(i+1)%3],a.tri)) return 0;
+      }
       for (const p of a.p) { b.tri.closestPointToPoint(p,q); d2=Math.min(d2,p.distanceToSquared(q)); }
       for (const p of b.p) { a.tri.closestPointToPoint(p,q); d2=Math.min(d2,p.distanceToSquared(q)); }
       for (let i=0;i<3;i++) for (let j=0;j<3;j++)
