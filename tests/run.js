@@ -57,6 +57,27 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     near(q.x, 10, 1e-9); near(q.y, 20, 1e-9); near(q.z, 30, 1e-9);
   });
 
+  console.log('reusable assembly library');
+  await t('assembly save retains full spec, transforms, connections and exploded layout', () => {
+    const A=CAD.assemblyLibrary;
+    const spec={name:'Motor',groups:[{id:'drive',name:'Drive'}],parts:[{id:'shaft',grp:'drive',instances:[{pos:[0,0,0],ex:[20,0,0],qtyIdx:1}]},{id:'rotor',grp:'drive',instances:[{pos:[0,0,10],qtyIdx:1}]}]};
+    const rec=A.create(spec,{instanceTransforms:{'shaft#1':{translation:[1,2,3]}},connectionConstraints:[{id:'conn-1',a:'shaft',b:'rotor',aKey:'shaft#1',bKey:'rotor#1',type:'fixed'}]});
+    eq(rec.kind,'nexoron-assembly');eq(rec.spec.parts.length,2);eq(rec.explodedLayout['shaft#1'][0],20);
+    eq(rec.instanceTransforms['shaft#1'].translation[1],2);eq(rec.connectionConstraints.length,1);
+  });
+  await t('assembly import remaps component, group, transform and connection references without changing destination', () => {
+    const A=CAD.assemblyLibrary;
+    const base={name:'Gearbox',groups:[],parts:[{id:'case',instances:[{pos:[0,0,0]}]}],materials:{},params:[]};
+    const rec=A.create({name:'Motor',groups:[{id:'drive',name:'Drive'}],parts:[
+      {id:'shaft',grp:'drive',instances:[{pos:[0,0,0],qtyIdx:1}]},
+      {id:'rotor',grp:'drive',instances:[{pos:[0,0,10],qtyIdx:1}]}
+    ]},{instanceTransforms:{'shaft#1':{translation:[3,0,0]}},connectionConstraints:[{id:'conn-motor',a:'shaft',b:'rotor',aKey:'shaft#1',bKey:'rotor#1',type:'fixed'}]});
+    const result=A.importInto(base,rec), ids=result.spec.parts.map(p=>p.id);
+    eq(result.spec.parts.length,3);eq(result.spec.parts[0].id,'case');
+    ok(ids[1]!=='shaft'&&ids[2]!=='rotor');eq(result.spec.parts[1].grp,result.groupMap.drive);
+    ok(result.instanceTransforms[ids[1]+'#1']);eq(result.connectionConstraints.length,1);
+    eq(result.connectionConstraints[0].a,ids[1]);eq(result.connectionConstraints[0].b,ids[2]);
+  });
   console.log('mesh surface contact');
   await t('measures world-space mesh clearance rather than trusting overlapping bounds', () => {
     const A = new THREE.Mesh(new THREE.BoxGeometry(10,10,10), new THREE.MeshBasicMaterial());
