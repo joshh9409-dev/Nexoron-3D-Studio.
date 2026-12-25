@@ -150,7 +150,7 @@ function duplicateDesign() {
   if (!S.docId || !S.spec) return; persistActive();
   const base = (S.docs[S.docId].name || 'Design').replace(/ copy( \d+)?$/, ''), names = new Set(Object.values(S.docs).map(d => d.name));
   let name = base + ' copy', i = 2; while (names.has(name)) name = base + ' copy ' + i++;
-  const id = addDoc(S.spec, { name, ov: S.ov, instanceTransforms: S.instanceTransforms }); openDoc(id); toast('Duplicated as ' + name);
+  const id = addDoc(S.spec, { name, ov: S.ov, instanceTransforms: S.instanceTransforms, connectionConstraints: S.connectionConstraints }); openDoc(id); toast('Duplicated as ' + name);
 }
 function renameDesign() {
   if (!S.docId || !S.docs[S.docId]) return;
