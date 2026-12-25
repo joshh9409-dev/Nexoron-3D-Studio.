@@ -25,6 +25,26 @@
     };
     const A=build(meshA), B=build(meshB);
     if (!A.length || !B.length) return { classification:'unavailable', minDistance:Infinity, samples:0, trianglesA:A.length, trianglesB:B.length };
+    function buildBVH(items, leafSize) {
+      const bounds = list => {
+        const min = new THREE.Vector3(Infinity,Infinity,Infinity), max = new THREE.Vector3(-Infinity,-Infinity,-Infinity);
+        list.forEach(t => { min.min(t.min); max.max(t.max); }); return { min, max };
+      };
+      function make(list) {
+        const box = bounds(list);
+        if (list.length <= leafSize) return { min:box.min, max:box.max, items:list };
+        const span = box.max.clone().sub(box.min);
+        const axis = span.x >= span.y && span.x >= span.z ? 'x' : (span.y >= span.z ? 'y' : 'z');
+        list.sort((a,b) => (a.min[axis]+a.max[axis]) - (b.min[axis]+b.max[axis]));
+        const mid = Math.floor(list.length/2);
+        return { min:box.min, max:box.max, left:make(list.slice(0,mid)), right:make(list.slice(mid)) };
+      }
+      return make(items.slice());
+    }
+    function boxDistance2(a,b) {
+      const dx=Math.max(b.min.x-a.max.x,a.min.x-b.max.x,0), dy=Math.max(b.min.y-a.max.y,a.min.y-b.max.y,0), dz=Math.max(b.min.z-a.max.z,a.min.z-b.max.z,0);
+      return dx*dx+dy*dy+dz*dz;
+    }
     const v = () => new THREE.Vector3();
     function segmentDistance2(p1,q1,p2,q2) {
       const d1=q1.clone().sub(p1), d2=q2.clone().sub(p2), r=p1.clone().sub(p2);
@@ -69,20 +89,28 @@
         d2=Math.min(d2,segmentDistance2(a.p[i],a.p[(i+1)%3],b.p[j],b.p[(j+1)%3]));
       return d2;
     }
-    let best2=Infinity, pairs=0, within=0;
-    const tol2=tol*tol;
-    for (const a of A) for (const b of B) {
-      const dx=Math.max(b.min.x-a.max.x,a.min.x-b.max.x,0), dy=Math.max(b.min.y-a.max.y,a.min.y-b.max.y,0), dz=Math.max(b.min.z-a.max.z,a.min.z-b.max.z,0);
-      if (dx*dx+dy*dy+dz*dz > Math.min(best2,tol2)) continue;
-      const d2=triDistance2(a,b); pairs++;
-      if (d2<best2) best2=d2;
-      if (d2<=tol2) within++;
+    let best2=Infinity, pairs=0, within=0, nodePairs=0;
+    const tol2=tol*tol, treeA=buildBVH(A,8), treeB=buildBVH(B,8), stack=[[treeA,treeB]];
+    while (stack.length) {
+      const pair=stack.pop(), na=pair[0], nb=pair[1]; nodePairs++;
+      if (boxDistance2(na,nb) > Math.min(best2,tol2)) continue;
+      if (na.items && nb.items) {
+        for (const a of na.items) for (const b of nb.items) {
+          if (boxDistance2(a,b) > Math.min(best2,tol2)) continue;
+          const d2=triDistance2(a,b); pairs++;
+          if (d2<best2) best2=d2;
+          if (d2<=tol2) within++;
+          if (best2<=1e-20) break;
+        }
+      } else if (na.items) { stack.push([na,nb.left],[na,nb.right]); }
+      else if (nb.items) { stack.push([na.left,nb],[na.right,nb]); }
+      else { stack.push([na.left,nb.left],[na.left,nb.right],[na.right,nb.left],[na.right,nb.right]); }
       if (best2<=1e-20) break;
     }
     const distance=Math.sqrt(best2);
     return {
       classification: distance<=1e-5 ? 'surface-touch-or-intersection' : (distance<=tol ? 'surface-clearance':'separate'),
-      minDistance:distance, samples:pairs, nearSamples:within,
+      minDistance:distance, samples:pairs, nearSamples:within, nodePairs,
       trianglesA:A.length, trianglesB:B.length, tolerance:tol,
       approximate:Math.ceil(meshA.geometry.getAttribute('position').count/3)>A.length ||
         Math.ceil(meshB.geometry.getAttribute('position').count/3)>B.length,
