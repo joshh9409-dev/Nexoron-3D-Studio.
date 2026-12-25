@@ -2798,6 +2798,101 @@ extraParts.forEach(([code,name,bore,d,w])=>MECHANICAL_COMPONENTS.push(mechanical
 ])));
 PART_CATALOGUE.push(...MECHANICAL_COMPONENTS);
 
+/* Motors and actuators category expansion: 84 additional editable component models. */
+function motorPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('motor-'+id,name,'Motors and actuators',dims,'steel',prims,note||'simplified external motor or actuator envelope; winding, torque, speed and duty ratings are not represented');
+}
+const MOTOR_ACTUATOR_PARTS=[];
+const dcMotors=[
+ ['180',20,25],['260',24,30],['370',24,30],['550',36,57],['775-long',42,70],
+ ['895',42,80],['895-long',42,90],['micro-6mm',6,15],['micro-8mm',8,16],
+ ['micro-10mm',10,20],['micro-12mm',12,24],['micro-16mm',16,25],['micro-20mm',20,30],['micro-24mm',24,30]
+];
+dcMotors.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('brushed-dc-'+code,'Brushed DC motor '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:8,r:d*.22,seg:20},
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:2,r:d*.54,seg:32}
+])));
+const gearMotors=[
+ ['N20-100rpm',12,26],['N20-300rpm',12,26],['N20-1000rpm',12,26],
+ ['25GA-30rpm',25,55],['25GA-100rpm',25,55],['25GA-300rpm',25,55],
+ ['37GB-30rpm',37,70],['37GB-100rpm',37,70],['37GB-300rpm',37,70],
+ ['JGA25-370',25,60],['JGA37-520',37,72],['worm-40mm',40,80]
+];
+gearMotors.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('gearmotor-'+code.toLowerCase(),'Geared DC motor '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l*.58,r:d*.34,seg:32},
+ {type:'cylinder',base:[0,0,l*.08],axis:'+z',length:l*.42,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:10,r:d*.14,seg:20}
+])));
+const steppers=[
+ ['NEMA8',20,20,30],['NEMA11',28,28,32],['NEMA14',35,35,36],
+ ['NEMA17-long',42,42,60],['NEMA23',56,56,76],['NEMA24',60,60,80],
+ ['NEMA34',86,86,98],['NEMA42',110,110,125]
+];
+steppers.forEach(([code,w,h,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('stepper-'+code.toLowerCase(),'Stepper motor '+code,w+' × '+h+' × '+l+' mm',[
+ {type:'box',min:[-w/2,-h/2,-l/2],max:[w/2,h/2,l/2]},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:20,r:5,seg:24},
+ {type:'box',min:[-w*.35,-h*.35,-l/2-2],max:[w*.35,h*.35,-l/2]}
+])));
+const servos=[
+ ['micro-9g',23,12,29],['mini-12g',27,13,30],['standard-20kg',40,20,40],
+ ['standard-metal-gear',41,20,41],['large-35kg',55,20,60],['winch-25kg',40,20,45],
+ ['continuous-rotation',40,20,40],['linear-servo-30mm',40,20,55]
+];
+servos.forEach(([code,w,h,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('servo-'+code,'Servo actuator '+code,w+' × '+h+' × '+l+' mm',[
+ {type:'box',min:[-w/2,-h/2,-l/2],max:[w/2,h/2,l/2]},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:8,r:5,seg:20},
+ {type:'box',min:[-w*.7,-2,-l*.2],max:[w*.7,2,l*.2]}
+])));
+const brushless=[
+ ['2204',28,30],['2205',28,32],['2207',28,34],['2306',29,33],
+ ['2408',31,35],['2806',35,40],['2814',35,45],['3508',44,50],
+ ['4114',50,55],['5010',60,65]
+];
+brushless.forEach(([code,d,h])=>MOTOR_ACTUATOR_PARTS.push(motorPart('brushless-'+code,'Brushless outrunner motor '+code,'Ø'+d+' × '+h+' mm',[
+ {type:'cylinder',base:[0,0,-h/2],axis:'+z',length:h,r:d/2,seg:40},
+ {type:'cylinder',base:[0,0,h/2],axis:'+z',length:8,r:d*.18,seg:24},
+ {type:'cylinder',base:[0,0,-h/2],axis:'+z',length:4,r:d*.56,seg:40}
+])));
+const linear=[
+ ['mini-10mm',10,35],['mini-25mm',25,50],['mini-50mm',50,75],['mini-100mm',100,125],
+ ['12V-50mm',50,110],['12V-100mm',100,160],['12V-150mm',150,210],['12V-200mm',200,260],
+ ['heavy-100mm',100,190],['heavy-200mm',200,290]
+];
+linear.forEach(([code,stroke,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('linear-actuator-'+code,'Linear actuator '+code,'stroke '+stroke+' mm, body '+l+' mm',[
+ {type:'box',min:[-18,-18,-l/2],max:[18,18,l/2]},
+ {type:'cylinder',base:[0,0,l/2-5],axis:'+z',length:stroke*.45,r:5,seg:20},
+ {type:'cylinder',base:[0,0,l/2+stroke*.45-5],axis:'+z',length:10,r:7,seg:20}
+])));
+const solenoids=[
+ ['push-6mm',12,20],['push-10mm',16,25],['push-15mm',20,32],['push-20mm',25,40],
+ ['pull-10mm',16,25],['pull-20mm',25,40],['latching-12mm',20,35],['tubular-25mm',25,50]
+];
+solenoids.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('solenoid-'+code,'Solenoid actuator '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:12,r:d*.18,seg:20}
+])));
+const pumps=[
+ ['micro-diaphragm-12V',30,45],['mini-peristaltic',35,55],['gear-pump-12V',40,60],
+ ['centrifugal-12V',50,65],['submersible-DC',35,70],['air-pump-mini',25,40]
+];
+pumps.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('pump-motor-'+code,'Small electric pump '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,l/2],axis:'+z',length:12,r:d*.25,seg:20},
+ {type:'box',min:[-d*.65,-d*.65,-l/2],max:[d*.65,d*.65,-l/2+8]}
+])));
+const actuators=[
+ ['rotary-12V-90deg',30,45],['rotary-12V-180deg',35,50],
+ ['damper-24V',40,70],['valve-9g-servo',35,45],
+ ['vibration-10mm',10,20],['vibration-coin-12mm',12,3]
+];
+actuators.forEach(([code,d,l])=>MOTOR_ACTUATOR_PARTS.push(motorPart('actuator-'+code,'Electromechanical actuator '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:28},
+ {type:'box',min:[-d*.7,-d*.7,l*.15],max:[d*.7,d*.7,l*.15+5]}
+])));
+PART_CATALOGUE.push(...MOTOR_ACTUATOR_PARTS);
+
+
 
 
 /* Motors, compute boards, IC packages and charging connectors. Simplified external geometry only. */
