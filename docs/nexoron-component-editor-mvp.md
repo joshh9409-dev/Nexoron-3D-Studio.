@@ -1,0 +1,66 @@
+# Nexoron 3D Studio: component editor MVP
+
+## Goal
+
+Extend the existing Image → CAD workspace into a general, editable assembly studio without replacing its current CAD engine or breaking woodworking workflows.
+
+## Existing foundation
+
+- Three.js scene with orbit camera, orthographic views, selection, multi-selection and component tree.
+- Spec-driven part definitions and instances.
+- Exploded assembly view, visibility controls, section plane, measurement, material assignment and part deletion.
+- Parametric dimensions and kinematic sliders for authored moving parts.
+- AI image inventory and image-to-design workflows.
+- Guided phone capture UI and a scan-session store.
+
+These are existing capabilities, not proof that arbitrary photographs can already be reconstructed into accurate CAD solids.
+
+## MVP sequence
+
+### 1. Safe component transforms
+
+- Add per-instance transform overrides (translation and rotation) without mutating the source geometry.
+- Support move, rotate, reset-to-origin and numeric XYZ / angle entry.
+- Keep transforms in the saved project and include them in undo/redo.
+- Make selection and controls usable on touch screens.
+- Preserve authored kinematics and assembly-step transforms; define and test transform order.
+
+### 2. Component inventory and cleanup
+
+- Display every part type and physical instance with stable IDs, quantity and visibility.
+- Allow rename, duplicate, hide/show, delete and regroup operations.
+- Confirm destructive changes and keep undo available.
+- Do not silently delete a component because an AI model labels it unnecessary.
+
+### 3. Add or replace a component from a photograph
+
+- Add an explicit “Add component from photo” flow to an existing project.
+- Ask the vision model for a proposed component record, dimensions, material, confidence and assumptions.
+- Let the user review and edit the proposal before it enters the assembly.
+- Generate editable parametric geometry where supported; otherwise label the result as an approximate mesh/reference and do not imply it is manufacturing-ready.
+- Preserve the source image and provenance with the component.
+
+### 4. Assembly placement
+
+- Provide manual placement first, then optional suggested placement.
+- Show collision / overlap warnings and allow user override.
+- Never claim a joint or fit is correct unless geometry checks verify it.
+
+## Acceptance criteria for the first code milestone
+
+- A selected physical instance can be moved and rotated independently of other instances of the same part type.
+- The original geometry and other instances remain unchanged.
+- Transform edits survive save, reload, duplicate and undo/redo.
+- Existing examples, exports and current tests continue to work.
+- The UI clearly distinguishes exact CAD geometry from approximate photo-derived geometry.
+
+## Technical approach
+
+Use a separate per-instance transform map keyed by stable instance identity. Avoid storing instance transforms on the shared part definition. Apply the override as a scene transform after the authored instance transform and before explode / assembly animation, with the order documented and covered by tests. Extend the workspace pack format compatibly; old projects without overrides must load unchanged.
+
+## Non-goals for MVP
+
+- Guaranteed automatic recovery of exact CAD geometry from one photograph.
+- Automatic inference of hidden geometry or mechanical constraints without review.
+- Silent AI deletion or repositioning of user components.
+- Manufacturing or safety certification of generated designs.
