@@ -2408,14 +2408,17 @@ const PART_CATALOGUE = [
   { id:'hex-nut', name:'Hex nut', category:'Fasteners', dims:'M8 · 13 mm AF × 6.5 mm', drawing:'<path d="M60 12 94 30v20L60 68 26 50V30z"/><circle cx="60" cy="40" r="12"/>', make:() => ({id:'fastener_nut_'+Date.now().toString(36),name:'Hex nut M8',group:'hardware',material:'steel',kind:'mesh',spec:'M8 · 13 mm AF × 6.5 mm · simplified hole',prims:[{type:'extrude',plane:'xy',profile:[[7.5,0],[3.75,6.5],[-3.75,6.5],[-7.5,0],[-3.75,-6.5],[3.75,-6.5]],range:[-3.25,3.25],holes:[{c:[0,0],r:4.2}]}],instances:[{pos:[0,0,0]}]})},
   { id:'ball-bearing', name:'Radial ball bearing', category:'Bearings', dims:'Ø30 × Ø10 × 9 mm', drawing:'<circle cx="60" cy="40" r="34"/><circle cx="60" cy="40" r="12"/><circle cx="60" cy="40" r="23" fill="none" stroke-dasharray="3 4"/>', make:() => ({id:'bearing_radial_'+Date.now().toString(36),name:'Radial ball bearing',group:'hardware',material:'steel',kind:'mesh',spec:'Ø30 × Ø10 × 9 mm · simplified race geometry',prims:[{type:'tube',base:[0,0,-4.5],axis:'+z',length:9,ro:15,ri:12,seg:48},{type:'tube',base:[0,0,-4.5],axis:'+z',length:9,ro:7.5,ri:5,seg:48}],instances:[{pos:[0,0,0]}]})},
   { id:'angle-bracket', name:'L angle bracket', category:'Brackets', dims:'40 × 40 × 3 mm', drawing:'<path d="M30 15h18v38h48v18H30z"/><circle cx="39" cy="34" r="4"/><circle cx="78" cy="62" r="4"/>', make:() => ({id:'bracket_angle_'+Date.now().toString(36),name:'L angle bracket',group:'hardware',material:'steel',kind:'mesh',spec:'40 × 40 × 3 mm · simplified bracket',prims:[{type:'box',min:[-20,-1.5,-20],max:[20,1.5,20]},{type:'box',min:[-20,-20,-1.5],max:[20,20,1.5]}],instances:[{pos:[0,0,0]}]})}
-];\nfunction openPartCatalogue() {
+];
+function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
     pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
-    pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });\n    pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');\n    pane.querySelector('#pcOpenPhotoPanel').onclick = openPartPhotoPanel;
+    pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
+    pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
+    pane.querySelector('#pcOpenPhotoPanel').onclick = openPartPhotoPanel;
   }
   drawCatalogue('Magnets'); pane.classList.add('open');
 }
@@ -2478,7 +2481,8 @@ const partPhotoPanel = document.createElement('section');
 partPhotoPanel.id='partPhotoPanel'; partPhotoPanel.setAttribute('aria-label','Add a missing part from photos');
 partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Add a missing part</h2><p>Upload up to six views of the component. The existing design is supplied as context; the AI should add a new part without rebuilding the rest.</p><label for="pcPhotoFiles">Part photos</label><input id="pcPhotoFiles" type="file" accept="image/*" multiple><label for="pcPartDescription">What is it, and where does it fit?</label><textarea id="pcPartDescription" rows="3" placeholder="Example: M8 mounting bracket that attaches the motor to the base plate."></textarea><p class="ppHint">Photos do not establish exact dimensions. Confirm measurements, material and fit before manufacturing.</p><button type="button" id="pcAddFromPhotos">Add part to current design</button></div>';
 document.body.appendChild(partPhotoPanel);
-partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');\npartPhotoPanel.querySelector('#pcAddFromPhotos').onclick=addPartFromPhotos;
+partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');
+partPhotoPanel.querySelector('#pcAddFromPhotos').onclick=addPartFromPhotos;
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
 document.addEventListener('click', e => {
