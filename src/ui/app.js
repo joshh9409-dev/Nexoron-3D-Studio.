@@ -631,14 +631,21 @@ function renderInspect() {
     const chips = (CAD.JOINT_METHODS || []).map(m =>
       `<button type="button" class="btn sm jchip${m.id === method ? ' on' : ''}" data-jm="${esc(m.id)}" title="${esc(m.label)}">${esc(m.label)}</button>`
     ).join('');
+    const pair = [t.cutId || t.a, t.addId || t.b].sort().join('|');
+    const saved = S.connectionConstraints.find(c => [c.a,c.b].sort().join('|') === pair);
+    const types = CAD.connectionConstraints.TYPES.map(type => '<option value="' + type + '"' + ((saved ? saved.type : 'fixed') === type ? ' selected' : '') + '>' + ({fixed:'Fixed / rigid',hinge:'Hinge / rotation',slider:'Slider / linear',clearance:'Clearance / floating'})[type] + '</option>').join('');
     el.innerHTML = `<h3>${t.kind === 'contact' ? 'Unlabeled contact' : esc(CAD.jointMethodLabel(method))}</h3>
       <div class="kv"><span>Parts</span><span>${a} ↔ ${b}</span>
       ${t.label ? `<span>Feature</span><span>${esc(note(t.label))}</span>` : ''}
       ${t.size ? `<span>Size</span><span>${esc(t.size)}</span>` : ''}
       <span>Tags</span><span>${esc([t.cutTag, t.addTag].filter(Boolean).join(' · ') || '—')}</span></div>
       <div class="card">${t.kind === 'contact'
-        ? 'These parts touch without tagged joinery. Pick a joinery type to revise — the AI will add mating cut/add features.'
-        : 'Click a joinery type to open Revise focused on this connection. Prefer Careful for interlocking joints (dovetail, box joint).'}</div>
+        ? 'Geometry suggests these parts are close. Review the relationship below before recording an assembly constraint.'
+        : 'Review the physical relationship below. The record is design intent and does not yet drive a motion solver.'}</div>
+      <h3>Assembly constraint</h3>
+      <label class="transform-field">Relationship<select id="connectionType">${types}</select></label>
+      <div class="caption">${saved ? 'Saved relationship: ' + esc(saved.type) + '. Change the type and save to update it.' : 'Choose the intended relationship. This is a reviewed design constraint, not an automatically inferred joint.'}</div>
+      <button type="button" class="btn sm pri" data-a="confirm-contact" style="width:100%;margin-top:8px">${saved ? 'Update connection constraint' : 'Confirm connection relationship'}</button>
       <h3>Change joinery to</h3><div class="matrow jchips" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${chips}</div>
       <h3>Actions</h3><div class="grid2">
         <button class="btn sm" data-a="focus">Focus</button>
@@ -770,6 +777,15 @@ function bindActs() {
     }
     else if (a === 'adjust') setTab('param');
     else if (a === 'aij') startJointRevise(S.target && S.target.method);
+    else if (a === 'confirm-contact') {
+      const t = S.target; if (!t) return;
+      const aId = t.cutId || t.a, bId = t.addId || t.b, type = $('#connectionType') ? $('#connectionType').value : 'fixed';
+      if (!aId || !bId || aId === bId) return toast('Select two different parts');
+      S.connectionConstraints = CAD.connectionConstraints.upsert(S.connectionConstraints, {
+        id:'conn-' + [aId,bId].sort().join('-'), a:aId, b:bId, type, label:t.label || '', status:'reviewed', createdAt:Date.now()
+      });
+      pushHist(); persistActive(); renderInspect(); toast('Connection constraint saved');
+    }
     else if (a === 'cleart') { clearTarget(); setSel([]); }
   });
   $$('#p-insp .matbtn').forEach(b => b.onclick = () => applyMaterial(b.dataset.mat));
