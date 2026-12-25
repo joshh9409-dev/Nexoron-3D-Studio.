@@ -1110,10 +1110,14 @@ function renderReview() {
     const label = on === true ? 'online' : on === false ? 'offline — Classic Create still available' : 'checking…';
     worker = `<div class="card" style="margin-bottom:8px" id="shopWorkerStatus"><b>Worker</b> ${label}${detail}</div>`;
   }
-  $('#p-review').innerHTML = `${banner}${worker}<h3>Design checks</h3><button class="btn pri sm" id="rRun" style="width:100%">Run all checks</button><div id="rOut"></div>
+  $('#p-review').innerHTML = `${banner}${worker}<h3>Design checks</h3><button class="btn pri sm" id="rRun" style="width:100%">Run all checks</button>
+    <h3>Connection finder</h3><div class="card">Finds pairs of visible parts whose bounding boxes nearly touch across a face. These are candidate contacts only, not confirmed bolts, holes or mechanical joints.</div>
+    <div class="row"><label class="transform-field">Gap tolerance (mm)<input id="rContactTol" type="number" min="0" max="25" step="0.5" value="2"></label><button class="btn sm" id="rFindContacts">Find likely contacts</button></div><div id="rContacts"></div>
+    <div id="rOut"></div>
     ${timeline}
     <h3>AI loop log</h3><div class="log" id="rLog">${S.ai.log.length ? S.ai.log.map(esc).join('<br>') : 'No AI run yet.'}</div>`;
   $('#rRun').onclick = runChecks;
+  $('#rFindContacts').onclick = findLikelyContacts;
   const copy = $('#shopCopyLog');
   if (copy) copy.onclick = () => { navigator.clipboard.writeText(S.ai.log.join('\n')).then(() => toast('Log copied'), () => toast('Could not copy')); };
   if (CAD.shop) {
@@ -1125,6 +1129,45 @@ function renderReview() {
       el.innerHTML = '<b>Worker</b> ' + (on ? 'online' : 'offline — Classic Create still available') + detail;
     });
   }
+}
+function findLikelyContacts() {
+  const out = $('#rContacts'); if (!out) return;
+  const raw = Number($('#rContactTol').value), tolerance = Number.isFinite(raw) ? Math.max(0, Math.min(25, raw)) : 2;
+  scene.updateMatrixWorld(true);
+  const parts = S.R.filter(R => R.mesh.visible).map(R => {
+    const box = new T.Box3().setFromObject(R.mesh);
+    return box.isEmpty() ? null : { R, box, centre: box.getCenter(new T.Vector3()) };
+  }).filter(Boolean);
+  const candidates = [];
+  const axes = ['X','Y','Z'];
+  for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+    const A = parts[i], B = parts[j];
+    if (A.R === B.R) continue;
+    const amin = [A.box.min.x,A.box.min.y,A.box.min.z], amax = [A.box.max.x,A.box.max.y,A.box.max.z];
+    const bmin = [B.box.min.x,B.box.min.y,B.box.min.z], bmax = [B.box.max.x,B.box.max.y,B.box.max.z];
+    let best = null;
+    for (let axis = 0; axis < 3; axis++) {
+      const other = [0,1,2].filter(k => k !== axis);
+      const overlap1 = Math.min(amax[other[0]],bmax[other[0]]) - Math.max(amin[other[0]],bmin[other[0]]);
+      const overlap2 = Math.min(amax[other[1]],bmax[other[1]]) - Math.max(amin[other[1]],bmin[other[1]]);
+      const gap = Math.max(bmin[axis] - amax[axis], amin[axis] - bmax[axis], 0);
+      if (overlap1 > 0 && overlap2 > 0 && gap <= tolerance && (!best || gap < best.gap))
+        best = { axis, gap, overlap: overlap1 * overlap2 };
+    }
+    if (best) candidates.push({ A, B, ...best });
+  }
+  candidates.sort((a,b) => a.gap - b.gap || b.overlap - a.overlap);
+  const shown = candidates.slice(0,40);
+  if (!shown.length) { out.innerHTML = '<div class="card">No near-face contacts found at this tolerance. Try a larger gap or inspect the part placement.</div>'; return; }
+  out.innerHTML = '<div class="card"><b>' + candidates.length + ' candidate pair(s)</b> · showing up to 40, sorted by smallest gap.</div>' +
+    '<div class="log">' + shown.map((p,i) => '<button type="button" class="btn sm" data-contact-index="' + i + '" style="display:block;width:100%;text-align:left;margin:4px 0">' +
+      esc(p.A.R.def.name) + ' ↔ ' + esc(p.B.R.def.name) + ' · ' + axes[p.axis] + ' face · ' + p.gap.toFixed(2) + ' mm gap</button>').join('') + '</div>';
+  out.querySelectorAll('[data-contact-index]').forEach(button => button.onclick = () => {
+    const p = shown[Number(button.dataset.contactIndex)]; if (!p) return;
+    const centre = p.A.centre.clone().add(p.B.centre).multiplyScalar(.5);
+    setTarget({ kind:'contact', a:p.A.R.def.id, b:p.B.R.def.id, aName:p.A.R.def.name, bName:p.B.R.def.name,
+      center:[centre.x,centre.y,centre.z], label:'near-face candidate · ' + axes[p.axis] + ' gap ' + p.gap.toFixed(2) + ' mm' });
+  });
 }
 function runChecks() {
   const out = $('#rOut'); out.innerHTML = '<div class="card">Running…</div>';
