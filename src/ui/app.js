@@ -2560,7 +2560,7 @@ function drawCatalogue(category) {
 async function addPartFromPhotos() {
   if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature');
   if (!S.spec) return toast('Open a design first');
-  const input = $('#pcPhotoFiles'), files = input && [...input.files].filter(f => /^image\//.test(f.type)).slice(0, 6);
+  const files = (S.partPhotoFiles || []).filter(f => /^image\//.test(f.type)).slice(0, 6);
   if (!files || !files.length) return toast('Choose at least one part photo');
   const description = ($('#pcPartDescription')?.value || '').trim();
   if (!description) return toast('Describe the missing part and where it belongs');
@@ -2594,6 +2594,7 @@ async function addPartFromPhotos() {
     setSpecText(); renderInspect(); viewNow('iso'); setSel(S.R.filter(r=>added.some(p=>p.id===r.def.id)));
     $('#partPhotoPanel').classList.remove('open'); $('#partCatalogue').classList.remove('open'); mobileShowEditor();
     toast(added.length+' new part type'+(added.length===1?'':'s')+' added. Check dimensions and placement.');
+    S.partPhotoFiles = []; renderPartPhotoPreviews();
     openPartLibraryChoice(added);
   } catch(e) { toast('Could not add part: '+e.message); }
   finally { S.ai.busy=false; S.ai.abort=null; if(button){button.disabled=false;button.textContent='Add part to current design';} }
@@ -2686,8 +2687,25 @@ function openPartLibrary() {
   panel.querySelectorAll('[data-private-part]').forEach(b=>b.onclick=()=>{if(!S.spec)return toast('Open a design first');const row=readPrivateParts().find(x=>x.id===b.dataset.privatePart);if(!row)return;const spec=JSON.parse(JSON.stringify(S.spec));spec.parts=spec.parts||[];const part=JSON.parse(JSON.stringify(row.part));part.id=part.id+'_'+Date.now().toString(36);spec.parts.push(part);if(loadSpec(spec,Object.assign({},S.ov),false)){setSpecText();panel.classList.remove('open');toast(row.name+' added to design');}});
   panel.querySelectorAll('[data-private-delete]').forEach(b=>b.onclick=()=>{localStorage.setItem('nexoron.private-parts.v1',JSON.stringify(readPrivateParts().filter(x=>x.id!==b.dataset.privateDelete)));openPartLibrary();});
 }
+function renderPartPhotoPreviews() {
+  const host=$('#pcPhotoPreview'), count=$('#pcPhotoCount');
+  if(!host) return;
+  (S.partPhotoUrls||[]).forEach(url=>URL.revokeObjectURL(url));
+  S.partPhotoUrls=[];
+  const files=S.partPhotoFiles||[];
+  if(count) count.textContent=files.length+' of 6 photos selected';
+  host.innerHTML=files.map((file,i)=>{
+    const url=URL.createObjectURL(file); S.partPhotoUrls.push(url);
+    return '<div class="pcPhotoThumb"><img src="'+url+'" alt="Reference view '+(i+1)+'"><div><b>View '+(i+1)+'</b><span>'+esc(file.name)+'</span><button type="button" data-remove-photo="'+i+'" aria-label="Remove '+esc(file.name)+'">Remove</button></div></div>';
+  }).join('') || '<p class="ppHint">No photos selected yet. Add front, side, rear, top or close-up views.</p>';
+  host.querySelectorAll('[data-remove-photo]').forEach(button=>button.onclick=()=>{
+    (S.partPhotoFiles||[]).splice(+button.dataset.removePhoto,1);
+    renderPartPhotoPreviews();
+  });
+}
 function openPartPhotoPanel() {
   const panel=$('#partPhotoPanel'); if(!panel) return;
+  renderPartPhotoPreviews();
   panel.classList.add('open');
 }
 function addCataloguePart(id) {
@@ -2707,9 +2725,18 @@ function addCataloguePart(id) {
 
 const partPhotoPanel = document.createElement('section');
 partPhotoPanel.id='partPhotoPanel'; partPhotoPanel.setAttribute('aria-label','Add a missing part from photos');
-partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Add a missing part</h2><p>Upload up to six views of the component. The existing design is supplied as context; the AI should add a new part without rebuilding the rest.</p><label for="pcPhotoFiles">Part photos</label><input id="pcPhotoFiles" type="file" accept="image/*" multiple><label for="pcPartDescription">What is it, and where does it fit?</label><textarea id="pcPartDescription" rows="3" placeholder="Example: M8 mounting bracket that attaches the motor to the base plate."></textarea><p class="ppHint">Photos do not establish exact dimensions. Confirm measurements, material and fit before manufacturing.</p><button type="button" id="pcAddFromPhotos">Add part to current design</button></div>';
+partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Add a missing part</h2><p>Build a clearer reference set with up to six photos. Add front, side, rear, top and close-up views. You can choose more photos later without losing the ones already selected.</p><label for="pcPhotoFiles">Add part photos</label><input id="pcPhotoFiles" type="file" accept="image/*" multiple><div id="pcPhotoCount" class="ppPhotoCount">0 of 6 photos selected</div><div id="pcPhotoPreview" class="pcPhotoPreview"></div><label for="pcPartDescription">What is it, and where does it fit?</label><textarea id="pcPartDescription" rows="3" placeholder="Example: M8 mounting bracket that attaches the motor to the base plate."></textarea><p class="ppHint">Photos are compared together to understand shape and visible features. They do not establish exact dimensions. Confirm measurements, material and fit before manufacturing.</p><button type="button" id="pcAddFromPhotos">Add part to current design</button></div>';
 document.body.appendChild(partPhotoPanel);
 partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');
+partPhotoPanel.querySelector('#pcPhotoFiles').onchange=e=>{
+  const incoming=[...(e.target.files||[])].filter(file=>/^image\\//.test(file.type));
+  const current=S.partPhotoFiles||(S.partPhotoFiles=[]);
+  const room=Math.max(0,6-current.length);
+  if(incoming.length>room) toast('You can add up to six reference photos in total.');
+  current.push(...incoming.slice(0,room));
+  e.target.value='';
+  renderPartPhotoPreviews();
+};
 partPhotoPanel.querySelector('#pcAddFromPhotos').onclick=addPartFromPhotos;
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
