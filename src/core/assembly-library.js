@@ -25,7 +25,7 @@ api.create=function(spec,opts){
     if(Array.isArray(inst.ex)&&inst.ex.length===3)explodedLayout[String(p.id)+'#'+idx]=inst.ex.map(n=>Number.isFinite(+n)?+n:0);
   }));
   return {id:uid(),kind:'nexoron-assembly',schema:1,name:String(opts.name||spec.name||'Untitled assembly').trim().slice(0,100)||'Untitled assembly',
-    createdAt:Date.now(),updatedAt:Date.now(),spec:clone(spec),ov:clone(opts.ov||{}),instanceTransforms:transforms,
+    createdAt:Date.now(),updatedAt:Date.now(),version:Number.isInteger(opts.version)&&opts.version>0?opts.version:1,parentId:typeof opts.parentId==='string'?opts.parentId:null,spec:clone(spec),ov:clone(opts.ov||{}),instanceTransforms:transforms,
     connectionConstraints:constraints,explodedLayout};
 };
 api.importInto=function(base,record){
