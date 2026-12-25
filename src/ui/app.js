@@ -2540,9 +2540,11 @@ function saveCurrentAssembly() {
   const suggested=(S.spec.name||'Assembly')+' assembly';
   const name=prompt('Name this reusable assembly',suggested);
   if(name==null)return;
-  try{const record=CAD.assemblyLibrary.create(S.spec,{name,ov:S.ov,instanceTransforms:S.instanceTransforms,connectionConstraints:S.connectionConstraints});
-    const rows=CAD.assemblyLibrary.read();rows.unshift(record);CAD.assemblyLibrary.write(rows);
-    toast(record.name+' saved to My Assemblies on this device');
+  try{const rows=CAD.assemblyLibrary.read(),same=rows.filter(x=>String(x.name||'').toLowerCase()===name.trim().toLowerCase()).sort((x,y)=>(y.version||1)-(x.version||1));
+    const parent=same[0]||null,version=parent?(parent.version||1)+1:1;
+    const record=CAD.assemblyLibrary.create(S.spec,{name,version,parentId:parent&&parent.id,ov:S.ov,instanceTransforms:S.instanceTransforms,connectionConstraints:S.connectionConstraints});
+    rows.unshift(record);CAD.assemblyLibrary.write(rows);
+    toast(record.name+' v'+version+' saved. Earlier versions and imported copies are unchanged.');
     openAssemblyLibrary();
   }catch(e){toast('Could not save assembly: '+e.message);}
 }
