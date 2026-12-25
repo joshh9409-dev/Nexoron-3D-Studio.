@@ -30,14 +30,18 @@ api.create=function(spec,opts){
 };
 api.importInto=function(base,record){
   if(!base||!Array.isArray(base.parts)||!record||record.kind!=='nexoron-assembly'||!record.spec||!Array.isArray(record.spec.parts))throw new Error('Invalid assembly or destination design');
-  const out=clone(base), src=clone(record.spec), suffix=uid().slice(4), partMap={}, groupMap={};
+  const out=clone(base), src=clone(record.spec), suffix=uid().slice(4), partMap={}, groupMap={}, materialMap={}, paramMap={};
   (src.parts||[]).forEach(p=>{if(!p||!p.id)throw new Error('Assembly contains a part without an ID');partMap[p.id]='imp_'+suffix+'_'+p.id;});
   (src.groups||[]).forEach(g=>{if(g&&g.id)groupMap[g.id]='imp_'+suffix+'_'+g.id;});
+  (Object.keys(src.materials||{})).forEach(k=>{materialMap[k]=Object.prototype.hasOwnProperty.call(out.materials||{},k)?'imp_'+suffix+'_'+k:k;});
+  Object.keys(src.params||{}).forEach(k=>{paramMap[k]=Object.prototype.hasOwnProperty.call(out.params||{},k)?'IMP_'+suffix.toUpperCase()+'_'+k:k;});
   const remap=(v,key)=>{
     if(Array.isArray(v))return v.map(x=>remap(x,key));
     if(!v||typeof v!=='object')return v;
     const o={};Object.keys(v).forEach(k=>{let x=v[k];
       if(typeof x==='string'&&['a','b','partId','def','cutId','addId','sourcePartId','targetPartId'].includes(k)&&partMap[x])x=partMap[x];
+      else if(typeof x==='string'&&k==='material'&&materialMap[x])x=materialMap[x];
+      else if(typeof x==='string'&&paramMap){x=x.replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t);}
       else if(typeof x==='string'&&['grp','group'].includes(k)&&groupMap[x])x=groupMap[x];
       else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
       else if(k==='id'&&typeof x==='string'&&String(v.type||'').length&&String(v.id).startsWith('conn-'))x='conn-'+suffix+'-'+x.slice(5);
@@ -48,7 +52,8 @@ api.importInto=function(base,record){
   out.parts=out.parts.concat(parts);
   out.groups=Array.isArray(out.groups)?out.groups:[];
   (src.groups||[]).forEach(g=>out.groups.push(remap(g)));
-  ['materials','params'].forEach(k=>{out[k]=Object.assign({},out[k]||{},src[k]||{});});
+  out.materials=Object.assign({},out.materials||{});Object.keys(src.materials||{}).forEach(k=>{out.materials[materialMap[k]]=clone(src.materials[k]);});
+  out.params=Object.assign({},out.params||{});Object.keys(src.params||{}).forEach(k=>{out.params[paramMap[k]]=typeof src.params[k]==='string'?src.params[k].replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t):clone(src.params[k]);});
   const importedTransforms={};
   Object.keys(record.instanceTransforms||{}).forEach(key=>{const m=/^(.+)#(\d+)$/.exec(key);if(m&&partMap[m[1]])importedTransforms[partMap[m[1]]+'#'+m[2]]=clone(record.instanceTransforms[key]);});
   const transforms=Object.assign({},CAD.instanceTransforms?CAD.instanceTransforms.normalize(base.instanceTransforms||{}):base.instanceTransforms||{},importedTransforms);
