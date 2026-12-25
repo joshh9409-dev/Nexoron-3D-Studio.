@@ -2557,7 +2557,7 @@ function openAssemblyLibrary() {
   panel.querySelectorAll('[data-import-assembly]').forEach(b=>b.onclick=()=>{
     if(!S.spec)return toast('Open a destination design first');
     const record=CAD.assemblyLibrary.read().find(x=>x.id===b.dataset.importAssembly);if(!record)return;
-    try{const merged=CAD.assemblyLibrary.importInto(S.spec,record);
+    try{const merged=CAD.assemblyLibrary.importInto(Object.assign({},S.spec,{instanceTransforms:S.instanceTransforms,connectionConstraints:S.connectionConstraints}),record);
       S.instanceTransforms=merged.instanceTransforms;S.connectionConstraints=merged.connectionConstraints;
       if(!loadSpec(merged.spec,Object.assign({},S.ov),false)){toast('Assembly import was rejected. The destination is unchanged.');return;}
       setSpecText();panel.classList.remove('open');viewNow('iso');
