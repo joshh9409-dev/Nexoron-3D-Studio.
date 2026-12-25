@@ -3062,6 +3062,29 @@ drainageSeries.forEach(([kind,dia,len])=>{
 });
 PART_CATALOGUE.push(...PLUMBING_COMPONENT_PARTS);
 
+/* Pipe fittings and flanges: 70 editable component models. */
+function pipeFittingPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('pipefit-'+id,name,'Pipe fittings and flanges',dims,'steel',prims,note||'simplified pipe-fitting envelope; confirm standard, pressure class, wall schedule and connection details before manufacture');
+}
+const PIPE_FITTING_PARTS=[];
+const pipeSizes=[15,20,25,32,40,50,65,80,100,150];
+pipeSizes.forEach((dn)=>{
+ const r=dn/2, wall=Math.max(2,dn*.06), len=dn*1.5;
+ const tube=(l)=>({type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:r,inner:r-wall,seg:32});
+ const collar=(l)=>({type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:r*1.25,seg:32});
+ PIPE_FITTING_PARTS.push(
+  pipeFittingPart('straight-socket-'+dn,'Straight socket DN'+dn,'DN'+dn+' × '+len+' mm',[tube(len),collar(len*.18)]),
+  pipeFittingPart('reducing-socket-'+dn,'Reducing socket DN'+dn,'DN'+dn+' × '+len+' mm',[tube(len),{type:'tube',base:[0,0,0],axis:'+z',length:len*.45,outer:r*.78,inner:(r-wall)*.78,seg:32}]),
+  pipeFittingPart('threaded-nipple-'+dn,'Threaded pipe nipple DN'+dn,'DN'+dn+' × '+len+' mm',[tube(len),collar(len*.12)]),
+  pipeFittingPart('end-cap-'+dn,'Pipe end cap DN'+dn,'DN'+dn+' × '+wall*3+' mm',[{type:'tube',base:[0,0,-wall*1.5],axis:'+z',length:wall*3,outer:r,inner:r-wall,seg:32},{type:'cylinder',base:[0,0,wall*1.5],axis:'+z',length:wall, r:r,seg:32}]),
+  pipeFittingPart('blind-flange-'+dn,'Blind flange DN'+dn,'DN'+dn+' × '+wall*2+' mm',[{type:'cylinder',base:[0,0,-wall],axis:'+z',length:wall*2,r:r*1.8,seg:40},{type:'cylinder',base:[0,0,wall],axis:'+z',length:wall,r:r*.65,seg:32}]),
+  pipeFittingPart('slip-flange-'+dn,'Slip-on flange DN'+dn,'DN'+dn+' × '+wall*2+' mm',[{type:'tube',base:[0,0,-wall],axis:'+z',length:wall*2,outer:r*1.8,inner:r,seg:40},{type:'cylinder',base:[0,0,wall],axis:'+z',length:wall*.5,r:r*1.5,seg:40}]),
+  pipeFittingPart('weld-neck-flange-'+dn,'Weld-neck flange DN'+dn,'DN'+dn+' × '+len*.55+' mm',[{type:'tube',base:[0,0,-len*.28],axis:'+z',length:len*.56,outer:r*1.8,inner:r,seg:40},{type:'tube',base:[0,0,-len*.28],axis:'+z',length:len*.56,outer:r*1.15,inner:r,seg:32}])
+ );
+});
+PART_CATALOGUE.push(...PIPE_FITTING_PARTS);
+
+
 
 
 
