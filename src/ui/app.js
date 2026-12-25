@@ -3977,17 +3977,78 @@ PART_CATALOGUE.push(...ELECTRONIC_COMPONENTS);
 
 
 
+
+const PROJECT_BUILDER_STATE = { selected: new Set(), category: 'All', query: '' };
+function openProjectBuilder() {
+  let panel=$('#projectPartsBuilder');
+  if(!panel){
+    panel=document.createElement('section');panel.id='projectPartsBuilder';panel.className='partLibraryChoice';panel.setAttribute('aria-label','Build a new project from library parts');document.body.appendChild(panel);
+  }
+  const categories=['All',...new Set(PART_CATALOGUE.map(p=>p.category))];
+  panel.innerHTML='<div class="ppCard" style="max-width:980px;width:min(980px,94vw)"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Build a new project</h2><p>Choose as many parts as you need from the component library. Nexoron will place them in a tidy starter layout. You can then move, rotate and connect each part in the editor.</p><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px"><label>Category<select id="builderCategory" style="width:100%">'+categories.map(c=>'<option value="'+esc(c)+'"'+(c===PROJECT_BUILDER_STATE.category?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></label><label>Search library<input id="builderSearch" type="search" value="'+esc(PROJECT_BUILDER_STATE.query)+'" placeholder="Search components…" style="width:100%"></label></div><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:12px 0"><b id="builderCount">0 parts selected</b><button type="button" class="btn sm" id="builderClear">Clear selection</button></div><div id="builderPartList" style="max-height:42vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px"></div><div style="position:sticky;bottom:0;background:var(--panel,#fff);padding-top:12px;margin-top:12px"><button type="button" class="btn pri" id="builderCreate" style="width:100%">Create new project from selected parts</button><p class="ppHint">Your new project is saved with your other projects on this device. Use My Assemblies to save a reusable copy and import it into another project.</p></div></div>';
+  panel.classList.add('open');
+  const render=()=>{
+    const q=PROJECT_BUILDER_STATE.query.trim().toLowerCase(),cat=PROJECT_BUILDER_STATE.category;
+    const rows=PART_CATALOGUE.filter(p=>(cat==='All'||p.category===cat)&&(!q||(p.name+' '+p.category+' '+p.dims).toLowerCase().includes(q)));
+    const shown=rows.slice(0,120);
+    panel.querySelector('#builderPartList').innerHTML=shown.map(p=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--line,#ddd);border-radius:9px"><input type="checkbox" data-builder-part="'+esc(p.id)+'" '+(PROJECT_BUILDER_STATE.selected.has(p.id)?'checked':'')+'><span><b>'+esc(p.name)+'</b><small style="display:block;opacity:.7">'+esc(p.category)+' · '+esc(p.dims)+'</small></span></label>').join('')||'<p>No matching parts.</p>';
+    panel.querySelector('#builderCount').textContent=PROJECT_BUILDER_STATE.selected.size+' parts selected';
+    panel.querySelector('#builderCreate').disabled=!PROJECT_BUILDER_STATE.selected.size;
+    if(rows.length>shown.length)panel.querySelector('#builderPartList').insertAdjacentHTML('beforeend','<p class="ppHint">Showing first 120 matches. Narrow the search to find more.</p>');
+    panel.querySelectorAll('[data-builder-part]').forEach(input=>input.onchange=()=>{
+      if(input.checked)PROJECT_BUILDER_STATE.selected.add(input.dataset.builderPart);
+      else PROJECT_BUILDER_STATE.selected.delete(input.dataset.builderPart);
+      panel.querySelector('#builderCount').textContent=PROJECT_BUILDER_STATE.selected.size+' parts selected';
+      panel.querySelector('#builderCreate').disabled=!PROJECT_BUILDER_STATE.selected.size;
+    });
+  };
+  panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
+  panel.querySelector('#builderCategory').onchange=e=>{PROJECT_BUILDER_STATE.category=e.target.value;render();};
+  panel.querySelector('#builderSearch').oninput=e=>{PROJECT_BUILDER_STATE.query=e.target.value;render();};
+  panel.querySelector('#builderClear').onclick=()=>{PROJECT_BUILDER_STATE.selected.clear();render();};
+  panel.querySelector('#builderCreate').onclick=()=>{
+    const chosen=PART_CATALOGUE.filter(p=>PROJECT_BUILDER_STATE.selected.has(p.id));
+    if(!chosen.length)return toast('Choose at least one library part');
+    try{
+      const name=prompt('Name your new project','New parts project');
+      if(name===null)return;
+      const clean=name.trim()||'New parts project';
+      const spec=blankSpec(clean);spec.description='New project assembled from selected Nexoron library components. Starter positions are approximate; arrange and connect parts in the editor.';
+      spec.groups=[{id:'hardware',name:'Hardware',color:'#a9b4c0'}];spec.parts=[];
+      const cols=Math.max(1,Math.ceil(Math.sqrt(chosen.length)));
+      chosen.forEach((item,index)=>{
+        const part=item.make();
+        const dims=String(item.dims||'').match(/[\d.]+/g)||[];
+        const width=Number(dims[0])||40,depth=Number(dims[1])||40;
+        const col=index%cols,row=Math.floor(index/cols);
+        const pitchX=Math.max(60,width+25),pitchY=Math.max(60,depth+25);
+        const inst=part.instances&&part.instances[0];
+        if(inst)inst.pos=[(col-(cols-1)/2)*pitchX,(row-(Math.ceil(chosen.length/cols)-1)/2)*pitchY,0];
+        part.group=part.group||'hardware';spec.parts.push(part);
+      });
+      const id=addDoc(spec,{name:clean});
+      if(!openDoc(id)){delete S.docs[id];return toast('Could not open the new parts project');}
+      PROJECT_BUILDER_STATE.selected.clear();PROJECT_BUILDER_STATE.category='All';PROJECT_BUILDER_STATE.query='';
+      panel.classList.remove('open');persistActive();setSpecText();viewNow('iso');
+      toast(clean+' created with '+chosen.length+' selected parts');
+      openPartCatalogue();
+    }catch(e){toast('Could not create project: '+e.message);}
+  };
+  render();
+}
+
 function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
-    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><button type="button" class="pcPhotoCta" id="pcAssemblyLibrary">My Assemblies</button><div class="pcCategories" id="pcCategories"></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><button type="button" class="pcPhotoCta" id="pcAssemblyLibrary">My Assemblies</button><button type="button" class="pcPhotoCta" id="pcBuildProject">＋ Build a new project from parts</button><div class="pcCategories" id="pcCategories"></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
     const categoryNames = ['All', ...new Set(PART_CATALOGUE.map(p => p.category))];
     pane.querySelector('#pcCategories').innerHTML = categoryNames.map((name,i) => '<button '+(i===0?'class="active" ':'')+'data-pcat="'+esc(name)+'">'+esc(name)+'</button>').join('');
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
     pane.querySelector('#pcPrivateLibrary').onclick = openPartLibrary;
     pane.querySelector('#pcAssemblyLibrary').onclick = openAssemblyLibrary;
+    pane.querySelector('#pcBuildProject').onclick = openProjectBuilder;
     pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
     pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
     pane.querySelector('#pcOpenPhotoPanel').onclick = () => { if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature'); openPartPhotoPanel(); };
