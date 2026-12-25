@@ -704,7 +704,7 @@ function bindInstanceTransform(R) {
   };
   const snap = card.querySelector('[data-snap-centre]');
   if (snap) snap.onclick = () => {
-    S.scene.updateMatrixWorld(true);
+    scene.updateMatrixWorld(true);
     const source = new T.Box3().setFromObject(R.mesh);
     if (source.isEmpty()) return toast('Cannot calculate this part position');
     const from = source.getCenter(new T.Vector3());
