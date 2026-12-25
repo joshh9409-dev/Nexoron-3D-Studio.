@@ -2649,6 +2649,144 @@ isolators.forEach(([code,w,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('isola
 ])));
 PART_CATALOGUE.push(...ELECTRICAL_COMPONENTS);
 
+/* Mechanical category expansion: 166 additional editable component models. */
+function mechanicalPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('mechanical-'+id,name,'Mechanical',dims,'steel',prims,note||'simplified parametric mechanical geometry; check tolerances, material and load rating before manufacture');
+}
+const MECHANICAL_COMPONENTS=[];
+const shaftSizes=[
+ ['3x25',3,25],['4x40',4,40],['5x50',5,50],['6x60',6,60],['8x80',8,80],
+ ['10x100',10,100],['12x120',12,120],['15x150',15,150],['16x160',16,160],['20x200',20,200],
+ ['25x250',25,250],['30x300',30,300],['35x350',35,350],['40x400',40,400],
+ ['keyed-10x100',10,100],['keyed-12x120',12,120],['keyed-16x160',16,160],
+ ['hollow-12x100',12,100],['hollow-20x150',20,150],['hollow-25x200',25,200]
+];
+shaftSizes.forEach(([code,d,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('shaft-'+code,'Drive shaft '+code,d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d*.38,seg:32}
+])));
+const springs=[
+ ['compression-4x15',4,15],['compression-5x20',5,20],['compression-6x25',6,25],
+ ['compression-8x30',8,30],['compression-10x40',10,40],['compression-12x50',12,50],
+ ['compression-15x60',15,60],['compression-18x70',18,70],['compression-20x80',20,80],
+ ['compression-25x100',25,100],['extension-6x30',6,30],['extension-8x40',8,40],
+ ['extension-10x50',10,50],['extension-12x60',12,60]
+];
+springs.forEach(([code,d,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('spring-'+code,'Spring '+code,d+' × '+l+' mm',[
+ {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:d/2,inner:d*.28,seg:24}
+])));
+const pulleys=[
+ ['20mm-single',20,6],['25mm-single',25,8],['30mm-single',30,8],['40mm-single',40,10],
+ ['50mm-single',50,12],['60mm-single',60,12],['75mm-single',75,15],['100mm-single',100,18],
+ ['30mm-double',30,10],['40mm-double',40,12],['50mm-double',50,14],['60mm-double',60,16],
+ ['80mm-double',80,18],['100mm-double',100,20]
+];
+pulleys.forEach(([code,d,w])=>MECHANICAL_COMPONENTS.push(mechanicalPart('pulley-'+code,'Belt pulley '+code,'Ø'+d+' × '+w+' mm',[
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d/2,seg:40},
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d*.16,seg:24}
+])));
+const gears=[
+ ['spur-20T',20,2],['spur-30T',30,2],['spur-40T',40,2],['spur-50T',50,2],
+ ['spur-60T',60,2],['spur-80T',80,2],['spur-100T',100,2],['spur-120T',120,2],
+ ['bevel-20T',20,2],['bevel-30T',30,2],['bevel-40T',40,2],['helical-30T',30,2],
+ ['helical-40T',40,2],['helical-50T',50,2],['worm-wheel-30T',30,2],['worm-wheel-40T',40,2],
+ ['planetary-ring-40T',40,2],['planetary-sun-20T',20,2],['ratchet-24T',24,2],['ratchet-36T',36,2]
+];
+gears.forEach(([code,teeth,module])=>{
+ const d=teeth*module;
+ MECHANICAL_COMPONENTS.push(mechanicalPart('gear-'+code,'Gear '+code,'Ø'+d+' × 8 mm, '+teeth+' teeth',[
+  {type:'cylinder',base:[0,0,-4],axis:'+z',length:8,r:d/2,seg:Math.max(24,teeth*2)},
+  {type:'cylinder',base:[0,0,-4],axis:'+z',length:8,r:d*.16,seg:24}
+ ],'tooth count and pitch are labels; envelope is simplified and not a generated involute tooth profile'));
+});
+const couplings=[
+ ['rigid-6mm',6,20],['rigid-8mm',8,25],['rigid-10mm',10,30],['rigid-12mm',12,35],
+ ['rigid-16mm',16,40],['jaw-6mm',6,25],['jaw-8mm',8,30],['jaw-10mm',10,35],
+ ['jaw-12mm',12,40],['beam-8mm',8,25],['beam-10mm',10,30],['beam-12mm',12,35]
+];
+couplings.forEach(([code,bore,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('coupling-'+code,'Shaft coupling '+code,'Ø'+(bore*2+10)+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:bore+5,seg:32},
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:bore,seg:24}
+])));
+const levers=[
+ ['straight-50',50],['straight-75',75],['straight-100',100],['straight-150',150],
+ ['offset-75',75],['offset-100',100],['offset-125',125],['crank-50',50],
+ ['crank-75',75],['crank-100',100],['handle-100',100],['handle-150',150]
+];
+levers.forEach(([code,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('lever-'+code,'Operating lever '+code,l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:3,seg:20},
+ {type:'cylinder',base:[0,0,l/2-8],axis:'+z',length:16,r:7,seg:24}
+])));
+const cams=[
+ ['eccentric-20',20,4],['eccentric-30',30,5],['eccentric-40',40,6],['eccentric-50',50,8],
+ ['disc-25',25,5],['disc-40',40,6],['disc-60',60,8],['barrel-20',20,30],
+ ['barrel-30',30,40],['barrel-40',40,50]
+];
+cams.forEach(([code,d,w])=>MECHANICAL_COMPONENTS.push(mechanicalPart('cam-'+code,'Cam '+code,'Ø'+d+' × '+w+' mm',[
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d/2,seg:32},
+ {type:'cylinder',base:[d*.12,0,-w/2],axis:'+z',length:w,r:d*.12,seg:20}
+])));
+const rollers=[
+ ['20x30',20,30],['25x40',25,40],['30x50',30,50],['40x60',40,60],
+ ['50x80',50,80],['60x100',60,100],['70x120',70,120],['80x150',80,150],
+ ['rubber-30x50',30,50],['rubber-40x60',40,60],['rubber-50x80',50,80],['rubber-60x100',60,100]
+];
+rollers.forEach(([code,d,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('roller-'+code,'Industrial roller '+code,'Ø'+d+' × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:32},
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d*.18,seg:24}
+])));
+const rods=[
+ ['threaded-6x100',6,100],['threaded-8x150',8,150],['threaded-10x200',10,200],
+ ['threaded-12x250',12,250],['threaded-16x300',16,300],['threaded-20x400',20,400],
+ ['square-10x100',10,100],['square-15x150',15,150],['square-20x200',20,200],
+ ['flat-20x3x100',20,100],['flat-30x5x150',30,150],['flat-40x6x200',40,200]
+];
+rods.forEach(([code,d,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('rod-'+code,'Mechanical rod '+code,d+' mm × '+l+' mm',[
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:24}
+])));
+const hinges=[
+ ['butt-50',50,30],['butt-75',75,35],['butt-100',100,40],['butt-150',150,45],
+ ['continuous-100',100,25],['continuous-200',200,25],['barrel-40',40,12],['barrel-60',60,16]
+];
+hinges.forEach(([code,l,w])=>MECHANICAL_COMPONENTS.push(mechanicalPart('hinge-'+code,'Mechanical hinge '+code,l+' × '+w+' mm',[
+ {type:'box',min:[-l/2,-w/2,-3],max:[l/2,w/2,3]},
+ {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:4,seg:24}
+])));
+const flywheels=[
+ ['50mm',50,8],['75mm',75,10],['100mm',100,12],['125mm',125,15],
+ ['150mm',150,18],['200mm',200,20],['250mm',250,25],['300mm',300,30]
+];
+flywheels.forEach(([code,d,w])=>MECHANICAL_COMPONENTS.push(mechanicalPart('flywheel-'+code,'Flywheel '+code,'Ø'+d+' × '+w+' mm',[
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d/2,seg:48},
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d*.12,seg:24}
+])));
+const racks=[
+ ['module-1-100',100],['module-1-150',150],['module-1-200',200],['module-1-300',300],
+ ['module-2-100',100],['module-2-150',150],['module-2-200',200],['module-2-300',300]
+];
+racks.forEach(([code,l])=>MECHANICAL_COMPONENTS.push(mechanicalPart('rack-'+code,'Gear rack '+code,l+' × 12 × 10 mm',[
+ {type:'box',min:[-l/2,-6,-5],max:[l/2,6,5]},
+ {type:'box',min:[-l/2,-6,5],max:[l/2,6,8]}
+ ],'rack tooth pitch is represented by a continuous simplified top rail')));
+const handles=[
+ ['knob-20',20],['knob-30',30],['knob-40',40],['star-30',30],
+ ['star-40',40],['folding-60',60],['ball-25',25],['grip-100',100]
+];
+handles.forEach(([code,d])=>MECHANICAL_COMPONENTS.push(mechanicalPart('handle-'+code,'Machine handle '+code,'Ø'+d+' mm',[
+ {type:'cylinder',base:[0,0,-d/2],axis:'+z',length:d,r:d*.22,seg:24},
+ {type:'sphere',center:[0,0,d/2],r:d*.35,seg:24}
+])));
+const extraParts=[
+ ['thrust-collar-10','Shaft thrust collar 10 mm bore',10,18,8],
+ ['thrust-collar-12','Shaft thrust collar 12 mm bore',12,20,8]
+];
+extraParts.forEach(([code,name,bore,d,w])=>MECHANICAL_COMPONENTS.push(mechanicalPart(code,name,'Ø'+d+' × '+w+' mm',[
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d/2,seg:24},
+ {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:bore/2,seg:20}
+])));
+PART_CATALOGUE.push(...MECHANICAL_COMPONENTS);
+
+
 
 /* Motors, compute boards, IC packages and charging connectors. Simplified external geometry only. */
 const ELECTRONICS_PARTS = [
