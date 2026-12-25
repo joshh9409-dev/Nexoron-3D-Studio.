@@ -2784,6 +2784,18 @@ extraParts.forEach(([code,name,bore,d,w])=>MECHANICAL_COMPONENTS.push(mechanical
  {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:d/2,seg:24},
  {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:bore/2,seg:20}
 ])));
+
+[
+ ['spider-flex-6','Flexible spider coupling 6 mm',6,24],
+ ['spider-flex-8','Flexible spider coupling 8 mm',8,28],
+ ['spider-flex-10','Flexible spider coupling 10 mm',10,32],
+ ['spider-flex-12','Flexible spider coupling 12 mm',12,36],
+ ['spider-flex-16','Flexible spider coupling 16 mm',16,40],
+ ['spider-flex-20','Flexible spider coupling 20 mm',20,45]
+].forEach(([id,name,bore,d])=>MECHANICAL_COMPONENTS.push(mechanicalPart(id,name,'Ø'+d+' × 24 mm',[
+ {type:'cylinder',base:[0,0,-12],axis:'+z',length:24,r:d/2,seg:24},
+ {type:'cylinder',base:[0,0,-12],axis:'+z',length:24,r:bore/2,seg:20}
+])));
 PART_CATALOGUE.push(...MECHANICAL_COMPONENTS);
 
 
