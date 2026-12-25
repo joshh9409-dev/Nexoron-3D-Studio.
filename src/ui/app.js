@@ -2550,6 +2550,7 @@ function transformImportedAssembly(assemblyId, field, axis, amount) {
   const parts=(S.spec&&S.spec.parts||[]).filter(p=>p.assemblyId===assemblyId);
   if(!parts.length)return toast('Assembly group not found');
   const value=Number(amount);if(!Number.isFinite(value))return toast('Enter a valid number');
+  if(field!=='translation')return toast('Group rotation is being developed separately');
   const index={x:0,y:1,z:2}[axis];if(index===undefined)return;
   const next=CAD.instanceTransforms.normalize(S.instanceTransforms);
   parts.forEach(p=>(p.instances||[]).forEach((inst,i)=>{
@@ -2563,10 +2564,9 @@ function transformImportedAssembly(assemblyId, field, axis, amount) {
 function openImportedAssemblyTools(assemblyId, name) {
   let panel=$('#importedAssemblyTools');if(!panel){panel=document.createElement('section');panel.id='importedAssemblyTools';panel.className='partLibraryChoice';document.body.appendChild(panel);}
   const axes=['x','y','z'];
-  panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON ASSEMBLY</small><h2>'+esc(name)+'</h2><p>Move or rotate every component together. Internal component positions remain intact.</p><div class="assemblyToolGroup"><b>Move (mm)</b>'+axes.map(a=>'<button class="btn sm" data-move-axis="'+a+'">Move '+a.toUpperCase()+'</button>').join('')+'</div><div class="assemblyToolGroup"><b>Rotate (degrees)</b>'+axes.map(a=>'<button class="btn sm" data-rotate-axis="'+a+'">Rotate '+a.toUpperCase()+'</button>').join('')+'</div><button class="btn pri" id="assemblySelectGroup" style="width:100%;margin-top:12px">Select all assembly parts</button></div>';
+  panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON ASSEMBLY</small><h2>'+esc(name)+'</h2><p>Move the complete assembly along an axis. All component positions and connections stay together.</p><div class="assemblyToolGroup"><b>Move (mm)</b>'+axes.map(a=>'<button class="btn sm" data-move-axis="'+a+'">Move '+a.toUpperCase()+'</button>').join('')+'</div><button class="btn pri" id="assemblySelectGroup" style="width:100%;margin-top:12px">Select all assembly parts</button></div>';
   panel.classList.add('open');panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
   panel.querySelectorAll('[data-move-axis]').forEach(b=>b.onclick=()=>{const v=prompt('Move '+b.dataset.moveAxis.toUpperCase()+' by how many millimetres?','10');if(v!==null)transformImportedAssembly(assemblyId,'translation',b.dataset.moveAxis,v);});
-  panel.querySelectorAll('[data-rotate-axis]').forEach(b=>b.onclick=()=>{const v=prompt('Rotate '+b.dataset.rotateAxis.toUpperCase()+' by how many degrees?','15');if(v!==null)transformImportedAssembly(assemblyId,'rotation',b.dataset.rotateAxis,v);});
   panel.querySelector('#assemblySelectGroup').onclick=()=>{const ids=new Set((S.spec.parts||[]).filter(p=>p.assemblyId===assemblyId).map(p=>p.id));setSel(S.R.filter(r=>ids.has(r.def.id)));panel.classList.remove('open');};
 }
 function openAssemblyLibrary() {
