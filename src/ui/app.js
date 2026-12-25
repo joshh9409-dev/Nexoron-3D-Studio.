@@ -3189,6 +3189,48 @@ cableFittings.forEach(([kind,d,l])=>{
 });
 PART_CATALOGUE.push(...CONNECTOR_CABLE_PARTS);
 
+/* Batteries and power components: 70 editable parametric models. */
+function powerPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('power-'+id,name,'Batteries and power components',dims,'steel',prims,note||'simplified external power-component envelope; chemistry, voltage, capacity, current and protection ratings are not implied');
+}
+const BATTERY_POWER_PARTS=[];
+const batteryCells=[
+ ['aa',14.5,50.5],['aaa',10.5,44.5],['c',26.2,50],['d',34.2,61.5],
+ ['18650',18,65],['21700',21,70],['26650',26,65],['cr2032',20,3.2],
+ ['9v',26.5,48.5],['prismatic-small',30,50]
+];
+batteryCells.forEach(([kind,w,h])=>{
+ for(let variant=1;variant<=4;variant++){
+  const scale=1+(variant-2.5)*.06,W=w*scale,H=h*scale;
+  BATTERY_POWER_PARTS.push(powerPart('cell-'+kind+'-'+variant,kind.toUpperCase()+' cell format '+variant,W.toFixed(1)+' × '+H.toFixed(1)+' mm',[
+   {type:'cylinder',base:[0,0,-H/2],axis:'+z',length:H,r:W/2,seg:28},
+   {type:'cylinder',base:[0,0,H/2],axis:'+z',length:1.5,r:W*.28,seg:20}
+  ]));
+ }
+});
+const powerModules=[
+ ['buck-converter',35,22,12],['boost-converter',35,22,12],
+ ['buck-boost-module',45,25,14],['linear-regulator',25,15,8],
+ ['dc-dc-isolated',50,30,15],['inverter-module',70,45,22],
+ ['battery-management-board',60,35,8],['solar-charge-controller',85,55,25],
+ ['bench-supply-module',100,60,35],['power-distribution-board',75,50,10],
+ ['fuse-distribution-block',55,30,22],['dc-power-jack-panel',40,25,18],
+ ['usb-power-module',30,20,10],['wireless-power-coil',45,45,5],
+ ['supercapacitor-module',40,25,25],['power-relay-module',35,25,18],
+ ['contactor-module',60,40,35],['battery-isolator',55,35,30],
+ ['solar-panel-small',100,70,5],['solar-panel-medium',150,100,6]
+];
+powerModules.forEach(([kind,w,h,d])=>{
+ BATTERY_POWER_PARTS.push(powerPart('module-'+kind,kind.replace(/-/g,' ')+' module',w+' × '+h+' × '+d+' mm',[
+  {type:'box',min:[-w/2,-h/2,-d/2],max:[w/2,h/2,d/2]},
+  {type:'box',min:[-w*.38,-h*.38,d/2],max:[w*.38,h*.38,d/2+2]},
+  {type:'cylinder',base:[-w*.32,-h*.32,d/2],axis:'+z',length:3,r:2,seg:16},
+  {type:'cylinder',base:[w*.32,-h*.32,d/2],axis:'+z',length:3,r:2,seg:16}
+ ]));
+});
+PART_CATALOGUE.push(...BATTERY_POWER_PARTS);
+
+
 
 
 
