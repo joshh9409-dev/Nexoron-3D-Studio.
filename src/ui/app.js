@@ -2528,6 +2528,37 @@ const EXTRA_PARTS = [
 ];
 PART_CATALOGUE.push(...EXTRA_PARTS);
 
+/* Motors, compute boards, IC packages and charging connectors. Simplified external geometry only. */
+const ELECTRONICS_PARTS = [
+  catalogueMeshPart('dc-motor-130','130-size brushed DC motor','Motors','Ø24 × 30 mm','steel',[{type:'cylinder',base:[0,0,-15],axis:'+z',length:30,r:12,seg:40},{type:'cylinder',base:[0,0,15],axis:'+z',length:12,r:2,seg:24},{type:'box',min:[-12,-3,-13],max:[12,3,-8]}],'external motor envelope; shaft and terminals simplified'),
+  catalogueMeshPart('dc-motor-775','775 brushed DC motor','Motors','Ø42 × 66 mm','steel',[{type:'cylinder',base:[0,0,-33],axis:'+z',length:66,r:21,seg:48},{type:'cylinder',base:[0,0,33],axis:'+z',length:15,r:3.17,seg:24},{type:'cylinder',base:[0,0,-42],axis:'+z',length:9,r:17,seg:40}],'external envelope; mounting and cooling details omitted'),
+  catalogueMeshPart('gear-motor','Compact DC gear motor','Motors','37 × 37 × 54 mm','steel',[{type:'box',min:[-18.5,-18.5,-27],max:[18.5,18.5,9]},{type:'cylinder',base:[0,0,9],axis:'+z',length:18,r:18,seg:40},{type:'cylinder',base:[0,0,27],axis:'+z',length:15,r:3,seg:24}],'gearbox and motor represented as simplified envelopes'),
+  catalogueMeshPart('stepper-nema17','NEMA 17 stepper motor','Motors','42 × 42 × 40 mm','steel',[{type:'box',min:[-21,-21,-20],max:[21,21,20]},{type:'cylinder',base:[0,0,20],axis:'+z',length:24,r:2.5,seg:24},{type:'cylinder',base:[0,0,20],axis:'+z',length:2,r:11,seg:32}],'standard external envelope; confirm exact motor variant'),
+  catalogueMeshPart('servo-micro','Micro servo motor','Motors','23 × 12 × 24 mm','plastic',[{type:'box',min:[-11.5,-6,-12],max:[11.5,6,12]},{type:'cylinder',base:[0,0,12],axis:'+z',length:3,r:3,seg:20},{type:'box',min:[-16,-2,9],max:[16,2,12]}],'servo horn shown as a simple envelope'),
+  catalogueMeshPart('brushless-motor','Brushless outrunner motor envelope','Motors','Ø28 × 20 mm','steel',[{type:'cylinder',base:[0,0,-10],axis:'+z',length:20,r:14,seg:40},{type:'cylinder',base:[0,0,10],axis:'+z',length:12,r:2,seg:24}],'stator, rotor and winding details not modelled'),
+  catalogueMeshPart('motherboard-atx','ATX motherboard','Motherboards','305 × 244 × 1.6 mm','pcb',[{type:'box',min:[-152.5,-122,-.8],max:[152.5,122,.8]},{type:'box',min:[-45,-35,.8],max:[45,35,5]},{type:'box',min:[-135,-105,.8],max:[-80,-55,4]},{type:'box',min:[75,-105,.8],max:[135,-55,4]},{type:'box',min:[-145,70,.8],max:[-95,110,7]}],'board outline and representative component envelopes; not a board layout'),
+  catalogueMeshPart('motherboard-mini-itx','Mini-ITX motherboard','Motherboards','170 × 170 × 1.6 mm','pcb',[{type:'box',min:[-85,-85,-.8],max:[85,85,.8]},{type:'box',min:[-30,-30,.8],max:[30,30,5]},{type:'box',min:[-75,45,.8],max:[-25,75,4]},{type:'box',min:[35,-70,.8],max:[75,-35,4]}],'board outline and representative component envelopes'),
+  catalogueMeshPart('raspberry-pi-size-board','Single-board computer envelope','Motherboards','85 × 56 × 1.6 mm','pcb',[{type:'box',min:[-42.5,-28,-.8],max:[42.5,28,.8]},{type:'box',min:[-15,-13,.8],max:[15,13,5]},{type:'box',min:[20,-20,.8],max:[39,-8,4]},{type:'box',min:[20,8,.8],max:[39,20,4]}],'generic single-board computer; not a specific manufacturer layout'),
+  catalogueMeshPart('cpu-package','Desktop CPU package','Chips','40 × 40 × 5 mm','steel',[{type:'box',min:[-20,-20,-2.5],max:[20,20,2.5]},{type:'box',min:[-17,-17,2.5],max:[17,17,3.5]}],'external package only; contact array omitted'),
+  catalogueMeshPart('gpu-package','GPU chip package','Chips','40 × 40 × 3 mm','steel',[{type:'box',min:[-20,-20,-1.5],max:[20,20,1.5]},{type:'box',min:[-15,-15,1.5],max:[15,15,2.5]}],'external package only; substrate details omitted'),
+  catalogueMeshPart('ic-soic8','SOIC-8 integrated circuit','Chips','5 × 4 × 1.5 mm','plastic',[{type:'box',min:[-2.5,-2,-.75],max:[2.5,2,.75]},{type:'box',min:[-3.5,-1.5,-.25],max:[-2.5,-1,.25]},{type:'box',min:[2.5,-1.5,-.25],max:[3.5,-1,.25]}],'body and representative lead markers'),
+  catalogueMeshPart('ic-dip16','DIP-16 integrated circuit','Chips','20 × 7.5 × 3.5 mm','plastic',[{type:'box',min:[-10,-3.75,-1.75],max:[10,3.75,1.75]}],'body envelope; pin rows not individually modelled'),
+  catalogueMeshPart('microcontroller-module','Microcontroller module','Electronics','25 × 18 × 3 mm','pcb',[{type:'box',min:[-12.5,-9,-.8],max:[12.5,9,.8]},{type:'box',min:[-5,-5,.8],max:[5,5,3]},{type:'box',min:[-11,-8,.8],max:[-7,8,2]}],'generic module, not a specific board pinout'),
+  catalogueMeshPart('ram-module','Desktop memory module','Memory','133 × 31 × 1.2 mm','pcb',[{type:'box',min:[-66.5,-15.5,-.6],max:[66.5,15.5,.6]},{type:'box',min:[-52,-12,.6],max:[-36,12,3]},{type:'box',min:[-30,-12,.6],max:[-14,12,3]},{type:'box',min:[-8,-12,.6],max:[8,12,3]},{type:'box',min:[14,-12,.6],max:[30,12,3]},{type:'box',min:[36,-12,.6],max:[52,12,3]}],'generic DIMM outline and chip blocks; notch and contacts simplified'),
+  catalogueMeshPart('micro-sd-card','MicroSD card','Memory','15 × 11 × 1 mm','plastic',[{type:'box',min:[-7.5,-5.5,-.5],max:[7.5,5.5,.5]}],'outer envelope only'),
+  catalogueMeshPart('usb-c-receptacle','USB-C charging receptacle','Charging Ports','9 × 7.5 × 3.2 mm','steel',[{type:'box',min:[-4.5,-3.75,-1.6],max:[4.5,3.75,1.6]},{type:'box',min:[-3.5,-2.2,1.6],max:[3.5,2.2,2.2]}],'connector envelope only; internal contacts and pinout omitted'),
+  catalogueMeshPart('usb-a-receptacle','USB-A receptacle','Charging Ports','14 × 7 × 6 mm','steel',[{type:'box',min:[-7,-3.5,-3],max:[7,3.5,3]}],'connector envelope only; internal contacts omitted'),
+  catalogueMeshPart('micro-usb-receptacle','Micro-USB receptacle','Charging Ports','7.5 × 5.5 × 3 mm','steel',[{type:'box',min:[-3.75,-2.75,-1.5],max:[3.75,2.75,1.5]}],'connector envelope only; internal contacts omitted'),
+  catalogueMeshPart('barrel-jack','DC barrel charging jack','Charging Ports','Ø8 × 14 mm','steel',[{type:'cylinder',base:[0,0,-7],axis:'+z',length:14,r:4,seg:32},{type:'cylinder',base:[0,0,7],axis:'+z',length:3,r:2,seg:20}],'generic panel jack envelope; check polarity and dimensions'),
+  catalogueMeshPart('terminal-header','Pin header, 1×8','Connectors','2.54 mm pitch','steel',[{type:'box',min:[-10.16,-1.27,-1],max:[10.16,1.27,1]}],'header body envelope; individual pins omitted'),
+  catalogueMeshPart('jst-2pin','2-pin wire connector','Connectors','10 × 5 × 4 mm','plastic',[{type:'box',min:[-5,-2.5,-2],max:[5,2.5,2]}],'generic two-pin housing; exact series varies'),
+  catalogueMeshPart('heatsink-small','Small electronics heatsink','Cooling','40 × 40 × 12 mm','aluminium',[{type:'box',min:[-20,-20,-2],max:[20,20,2]},{type:'box',min:[-18,-2,2],max:[18,2,10]},{type:'box',min:[-18,-10,2],max:[18,-6,10]},{type:'box',min:[-18,6,2],max:[18,10,10]}],'simplified fin geometry'),
+  catalogueMeshPart('cooling-fan-40','40 mm electronics fan envelope','Cooling','40 × 40 × 10 mm','plastic',[{type:'box',min:[-20,-20,-5],max:[20,20,5]},{type:'cylinder',base:[0,0,5],axis:'+z',length:2,r:8,seg:32}],'frame and hub only; blades not modelled'),
+  catalogueMeshPart('relay-module','PCB relay module','Electronics','25 × 18 × 18 mm','pcb',[{type:'box',min:[-12.5,-9,-.8],max:[12.5,9,.8]},{type:'box',min:[-7,-6,.8],max:[7,6,17]},{type:'box',min:[8,-5,.8],max:[11,5,4]}],'generic relay board envelope; electrical ratings not represented')
+];
+PART_CATALOGUE.push(...ELECTRONICS_PARTS);
+
+
 function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
