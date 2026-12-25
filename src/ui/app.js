@@ -1150,11 +1150,9 @@ function findLikelyContacts() {
     const boundsDistance = Math.hypot(gaps[0], gaps[1], gaps[2]);
     if (boundsDistance > tolerance) continue;
     const axis = gaps.indexOf(Math.max(...gaps));
-    const overlap = [0,1,2].filter(k => k !== axis).reduce((area,k) => {
-      const other = [0,1,2].filter(j => j !== k);
-      return area * Math.max(0, Math.min(amax[other[0]],bmax[other[0]]) - Math.max(amin[other[0]],bmin[other[0]])) *
-        Math.max(0, Math.min(amax[other[1]],bmax[other[1]]) - Math.max(amin[other[1]],bmin[other[1]]));
-    }, 1);
+    const faceAxes = [0,1,2].filter(k => k !== axis);
+    const overlap = Math.max(0, Math.min(amax[faceAxes[0]],bmax[faceAxes[0]]) - Math.max(amin[faceAxes[0]],bmin[faceAxes[0]])) *
+      Math.max(0, Math.min(amax[faceAxes[1]],bmax[faceAxes[1]]) - Math.max(amin[faceAxes[1]],bmin[faceAxes[1]]));
     const broad = { axis, gap: boundsDistance, overlap };
     let surface = { minDistance: Infinity, nearSamples: 0, samples: 0, approximate: false };
     for (const ma of A.meshes) for (const mb of B.meshes) {
