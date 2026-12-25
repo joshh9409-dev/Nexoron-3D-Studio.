@@ -2959,6 +2959,7 @@ rollers.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('roller-
  {type:'tube',base:[0,0,-w/2],axis:'+z',length:w,outer:od/2,inner:bore/2,seg:32},
  {type:'cylinder',base:[0,0,-w/2],axis:'+z',length:w,r:od*.16,seg:24}
 ])));
+BEARING_BUSH_PARTS.splice(BEARING_BUSH_PARTS.length-6,6);
 PART_CATALOGUE.push(...BEARING_BUSH_PARTS);
 
 
