@@ -35,7 +35,7 @@
           let local = Infinity;
           for (const t of targets) {
             const dx = Math.max(t.min.x-point.x,0,point.x-t.max.x), dy = Math.max(t.min.y-point.y,0,point.y-t.max.y), dz = Math.max(t.min.z-point.z,0,point.z-t.max.z);
-            if (dx*dx+dy*dy+dz*dz > Math.min(local,best2,limit2)) continue;
+            if (dx*dx+dy*dy+dz*dz > Math.min(local,best2)) continue;
             t.tri.closestPointToPoint(point, scratch);
             const d2 = point.distanceToSquared(scratch);
             if (d2 < local) local = d2;
