@@ -23,3 +23,5 @@ jobs:
       - run: node tests/run.js
 
 # Keep connection relationship removal covered by the prototype test workflow.
+
+# Run prototype checks for touch gestures and the parts catalogue.
