@@ -123,6 +123,16 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     const delta=B.getWorldPosition(new THREE.Vector3()).sub(A.getWorldPosition(new THREE.Vector3()));
     ok(Math.abs(delta.y)<1e-4,'perpendicular offset should be removed'); ok(Math.abs(delta.x-8)<1e-4,'slider travel along axis should remain');
   });
+  await t('connection records distinguish separate physical instance pairs', () => {
+    const C=CAD.connectionConstraints;
+    const rows=C.normalize([
+      {a:'leg',b:'rail',aKey:'leg#1',bKey:'rail#1',type:'fixed'},
+      {a:'leg',b:'rail',aKey:'leg#2',bKey:'rail#1',type:'hinge'}
+    ]);
+    eq(rows.length,2); eq(rows[0].aKey,'leg#1'); eq(rows[1].aKey,'leg#2');
+    const updated=C.upsert(rows,{a:'leg',b:'rail',aKey:'leg#1',bKey:'rail#1',type:'slider'});
+    eq(updated.length,2); eq(updated[0].type,'slider');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
