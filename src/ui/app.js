@@ -632,7 +632,7 @@ function renderInspect() {
       `<button type="button" class="btn sm jchip${m.id === method ? ' on' : ''}" data-jm="${esc(m.id)}" title="${esc(m.label)}">${esc(m.label)}</button>`
     ).join('');
     const pair = [t.cutId || t.a, t.addId || t.b].sort().join('|');
-    const saved = S.connectionConstraints.find(c => [c.a,c.b].sort().join('|') === pair);
+    const saved = S.connectionConstraints.find(c => t.aKey && t.bKey ? c.aKey===t.aKey && c.bKey===t.bKey : [c.a,c.b].sort().join('|') === pair);
     const types = CAD.connectionConstraints.TYPES.map(type => '<option value="' + type + '"' + ((saved ? saved.type : 'fixed') === type ? ' selected' : '') + '>' + ({fixed:'Fixed / rigid',hinge:'Hinge / rotation',slider:'Slider / linear',clearance:'Clearance / floating'})[type] + '</option>').join('');
     el.innerHTML = `<h3>${t.kind === 'contact' ? 'Unlabeled contact' : esc(CAD.jointMethodLabel(method))}</h3>
       <div class="kv"><span>Parts</span><span>${a} ↔ ${b}</span>
@@ -784,7 +784,7 @@ function bindActs() {
     else if (a === 'save-axis') {
       const t=S.target;if(!t)return;
       const pair=[t.cutId||t.a,t.addId||t.b].sort().join('|');
-      const record=S.connectionConstraints.find(c=>[c.a,c.b].sort().join('|')===pair&&c.aKey===t.aKey&&c.bKey===t.bKey);
+      const record=S.connectionConstraints.find(c=>c.aKey===t.aKey&&c.bKey===t.bKey);
       if(!record)return toast('Confirm the connection first');
       const axis=[0,1,2].map(i=>Number($('#connectionAxis'+i).value));
       const length=Math.hypot(...axis);if(!Number.isFinite(length)||length<1e-6)return toast('Enter a valid non-zero axis');
