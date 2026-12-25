@@ -67,6 +67,8 @@ function syncShopProgress(msg) {
     }
   }
 }
+const isDemo = () => !!(CAD.editions && CAD.editions.isDemo);
+const upgradeHint = feature => { toast(feature + ' is included in the £40 Nexoron Full Edition.'); openUpgradePanel(); };
 const uid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function blankSpec(name) {
   return {
@@ -121,6 +123,7 @@ function nextUntitled() {
   const names = new Set(Object.values(S.docs).map(d => d.name)); let i = 1; while (names.has('Untitled ' + i)) i++; return 'Untitled ' + i;
 }
 function newDesign() {
+  if (isDemo() && Object.keys(S.docs).length >= 1) return upgradeHint('Additional projects');
   if (CAD.shop) {
     CAD.shop.state.photos = [];
     CAD.shop.state.knownSize = null;
@@ -147,6 +150,7 @@ function newDesign() {
   toast('New design — upload a photo or drawing to generate');
 }
 function duplicateDesign() {
+  if (isDemo()) return upgradeHint('Multiple projects');
   if (!S.docId || !S.spec) return; persistActive();
   const base = (S.docs[S.docId].name || 'Design').replace(/ copy( \d+)?$/, ''), names = new Set(Object.values(S.docs).map(d => d.name));
   let name = base + ' copy', i = 2; while (names.has(name)) name = base + ' copy ' + i++;
@@ -963,6 +967,7 @@ const safe = n => CAD.exporter.safe(n);
 let dlCap; async function getDL() { if (dlCap !== undefined) return dlCap; try { dlCap = (window.claude && window.claude.use) ? await window.claude.use('downloads') : null; } catch (e) { dlCap = null; } return dlCap; }
 function anchorSave(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
 async function deliver(base, files) {
+  if (isDemo()) { upgradeHint('Export and downloads'); return null; }
   if (!files.length) { toast('Nothing to export'); return null; } const dl = await getDL(), many = files.length > 1, zipIt = () => new Blob([CAD.zip(files.map(f => ({ name: f.name, data: f.data })))], { type: 'application/zip' });
   const info = { files: files.map(f => f.name), tris: files.reduce((s, f) => s + (f.tris || 0), 0) }; window.__lastExport = info;
   const plain = !many && /\.(csv|html|txt|json)$/.test(files[0].name), stl = !many && /\.stl$/.test(files[0].name);
@@ -976,11 +981,11 @@ const cutCSV = () => CAD.exporter.cutCSV(S.M);
 /* ---------------- export ---------------- */
 const mult = () => 1 / S.ex.scale, scTag = () => S.ex.scale === 1 ? '1-1' : '1-' + S.ex.scale, jsonOf = spec => JSON.stringify(spec, (k, v) => k.startsWith('__') ? undefined : v, 1);
 const expOpts = () => ({ mult: mult(), bed: S.ex.bed, split: S.ex.split, qty: true });
-function exportSelected() { const rs = [...S.sel]; if (!rs.length) return toast('Select a part first'); return deliver('selected_' + scTag(), CAD.exporter.stlFiles(S.M, [...new Set(rs.map(R => R.def))], expOpts())); }
-function exportGroup(gid) { return deliver(safe(S.M.meta.name) + '_' + gid + '_' + scTag(), CAD.exporter.stlFiles(S.M, [...S.M.defs.values()].filter(d => d.grp === gid), expOpts())); }
-function exportAll() { const f = CAD.exporter.stlFiles(S.M, [...S.M.defs.values()], expOpts()); f.push({ name: 'CUT_LIST.csv', data: cutCSV() }); f.push({ name: 'spec.json', data: jsonOf(S.spec) }); f.push({ name: 'README.txt', data: `${S.M.meta.name}: print-ready parts, scale 1:${S.ex.scale}, bed ${S.ex.bed.join('×')} mm.\nEach part is oriented flat (longest axis X, thinnest Z). Parts too big for the bed are split with a rectangular alignment key (0.2 mm clearance at print scale); _pXYZ = piece index. _xN = quantity needed.\nMesh parts (round / turned) are exported whole. Units mm, Z-up.\n` }); return deliver(safe(S.M.meta.name) + '_all_parts_' + scTag(), f); }
-function exportAssembly() { const f = CAD.exporter.assemblyFile(S.M, mult(), safe(S.M.meta.name) + '_assembled_' + scTag()); return deliver(safe(S.M.meta.name) + '_assembled', [f]); }
-function exportPlates() { const r = CAD.exporter.plateFiles(S.M, mult(), S.ex.bed, S.ex.split); return deliver(safe(S.M.meta.name) + '_print_plates_' + scTag(), r.files).then(i => { toast(r.plates.length + ' plate(s)' + (r.over.length ? ', ' + r.over.length + ' oversize' : '')); return i; }); }
+function exportSelected() { if (isDemo()) return upgradeHint('STL export'); const rs = [...S.sel]; if (!rs.length) return toast('Select a part first'); return deliver('selected_' + scTag(), CAD.exporter.stlFiles(S.M, [...new Set(rs.map(R => R.def))], expOpts())); }
+function exportGroup(gid) { if (isDemo()) return upgradeHint('STL export'); return deliver(safe(S.M.meta.name) + '_' + gid + '_' + scTag(), CAD.exporter.stlFiles(S.M, [...S.M.defs.values()].filter(d => d.grp === gid), expOpts())); }
+function exportAll() { if (isDemo()) return upgradeHint('STL export'); const f = CAD.exporter.stlFiles(S.M, [...S.M.defs.values()], expOpts()); f.push({ name: 'CUT_LIST.csv', data: cutCSV() }); f.push({ name: 'spec.json', data: jsonOf(S.spec) }); f.push({ name: 'README.txt', data: `${S.M.meta.name}: print-ready parts, scale 1:${S.ex.scale}, bed ${S.ex.bed.join('×')} mm.\nEach part is oriented flat (longest axis X, thinnest Z). Parts too big for the bed are split with a rectangular alignment key (0.2 mm clearance at print scale); _pXYZ = piece index. _xN = quantity needed.\nMesh parts (round / turned) are exported whole. Units mm, Z-up.\n` }); return deliver(safe(S.M.meta.name) + '_all_parts_' + scTag(), f); }
+function exportAssembly() { if (isDemo()) return upgradeHint('3D model export'); const f = CAD.exporter.assemblyFile(S.M, mult(), safe(S.M.meta.name) + '_assembled_' + scTag()); return deliver(safe(S.M.meta.name) + '_assembled', [f]); }
+function exportPlates() { if (isDemo()) return upgradeHint('Print preparation and export'); const r = CAD.exporter.plateFiles(S.M, mult(), S.ex.bed, S.ex.split); return deliver(safe(S.M.meta.name) + '_print_plates_' + scTag(), r.files).then(i => { toast(r.plates.length + ' plate(s)' + (r.over.length ? ', ' + r.over.length + ' oversize' : '')); return i; }); }
 function renderExport() {
   const e = S.ex, el = $('#p-export');
   el.innerHTML = `<h3>Print scale &amp; printer bed</h3><div class="row"><label>Scale</label><select id="exs2" class="btn" style="flex:1">${[1, 2, 4, 5, 8, 10, 20].map(s => `<option value="${s}" ${s === e.scale ? 'selected' : ''}>${s === 1 ? '1:1 (full size)' : '1:' + s + ' model'}</option>`).join('')}</select></div>
@@ -1315,9 +1320,11 @@ function aiLog(m) {
 function downscale(file, max) { return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .86)); }; img.onerror = () => rej(new Error('could not read the image')); img.src = url; }); }
 async function setImage(file) {
   if (!file || !/^image\//.test(file.type)) return toast('Please choose an image file');
+  if (isDemo()) { try { if (localStorage.getItem('nexoron.demo.image-used') === '1') return upgradeHint('Additional image uploads'); } catch (_) {} }
   try {
     const u = await downscale(file, 1568);
     S.ai.img = u; S.ai.inventory = null;
+    if (isDemo()) { try { localStorage.setItem('nexoron.demo.image-used', '1'); } catch (_) {} }
     if (CAD.shop) {
       if (!CAD.shop.state.photos.length) CAD.shop.state.photos.push({ url: u, role: 'front' });
       else CAD.shop.state.photos[0] = { url: u, role: CAD.shop.state.photos[0].role || 'front' };
@@ -2035,7 +2042,10 @@ async function runAI(task) {
     }
   } catch (e) { /* optional */ }
   let aiDocId = null;
-  if (task === 'design') { persistActive(); aiDocId = addDoc(blankSpec('AI design'), { name: 'AI design' }); refreshDocSel(); }
+  if (task === 'design') {
+    if (isDemo()) { if (!S.docId || !S.docs[S.docId]) return toast('The demo project is not ready'); aiDocId = S.docId; }
+    else { persistActive(); aiDocId = addDoc(blankSpec('AI design'), { name: 'AI design' }); refreshDocSel(); }
+  }
   const adoptAIDoc = () => { if (aiDocId) { S.docId = aiDocId; aiDocId = null; refreshDocSel(); } };
   S.ai.busy = true; S.ai.log = []; S.ai.reasoning = ''; if (task === 'design') S.ai.inventory = null;
   const runId = CAD.store.newRunId ? CAD.store.newRunId() : ('r' + Date.now().toString(36));
@@ -2282,7 +2292,7 @@ $('#cmode').onchange = e => { S.mode = e.target.value; updateVisuals(); };
 $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
-$('#bMeas').onclick = e => { const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
+$('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
 $('#bBom').onclick = () => { setTab('lists'); renderLists(); }; $('#bExp').onclick = () => setTab('export'); $('#tq').oninput = e => { S.q = e.target.value; buildTree(); }; $('#bShowAll').onclick = showAll;
 $('#bNew').onclick = newDesign; $('#bDup').onclick = duplicateDesign; $('#bRename').onclick = renameDesign; $('#bDel').onclick = deleteDesign;
 $('#docsel').onchange = e => { if (e.target.value && e.target.value !== S.docId) openDoc(e.target.value); };
@@ -2432,7 +2442,7 @@ function openUpgradePanel() {
     panel.setAttribute('role','dialog');
     panel.setAttribute('aria-modal','true');
     panel.setAttribute('aria-labelledby','nexUpgradeTitle');
-    panel.innerHTML = '<div class="nxUpgradeCard"><button type="button" class="nxUpgradeClose" aria-label="Close upgrade panel">×</button><small>NEXORON WORKSHOP</small><h2 id="nexUpgradeTitle">Unlock Nexoron Pro</h2><p class="nxUpgradeLead">Keep the core editor. Add the advanced tools when you need them.</p><div class="nxUpgradeFeatures"><div><b>Full parts library</b><span>Search and add a much wider range of components.</span></div><div><b>Photo-based part creation</b><span>Use multiple reference photos to add missing parts to a design.</span></div><div><b>Advanced assembly tools</b><span>More control over component relationships and motion.</span></div><div><b>Expanded exports</b><span>Additional preparation and batch workflows.</span></div></div><div class="nxUpgradePrice"><b>One-off upgrade planned</b><span>No mandatory monthly subscription. Price and checkout will be added after product testing.</span></div><button type="button" class="btn pri nxUpgradeCloseAction">Back to editor</button><p class="nxUpgradeFoot">This prototype does not take payments or activate licences.</p></div>';
+    panel.innerHTML = '<div class="nxUpgradeCard"><button type="button" class="nxUpgradeClose" aria-label="Close upgrade panel">×</button><small>NEXORON 3D STUDIO</small><h2 id="nexUpgradeTitle">Unlock Full Edition</h2><p class="nxUpgradeLead">One payment of £40. Lifetime access on one device. No subscription.</p><div class="nxUpgradeFeatures"><div><b>Full parts library</b><span>Search and add a much wider range of components.</span></div><div><b>Photo-based part creation</b><span>Use multiple reference photos to add missing parts to a design.</span></div><div><b>Advanced assembly tools</b><span>More control over component relationships and motion.</span></div><div><b>Expanded exports</b><span>Additional preparation and batch workflows.</span></div></div><div class="nxUpgradePrice"><b>£40 · one-off device licence</b><span>Unlock the complete parts library, measurement tools, unlimited projects and supported exports. Payment activation is not connected in this prototype.</span></div><button type="button" class="btn pri nxUpgradeCloseAction">Back to editor</button><p class="nxUpgradeFoot">This prototype does not take payments or activate licences.</p></div>';
     document.body.appendChild(panel);
     panel.querySelectorAll('.nxUpgradeClose,.nxUpgradeCloseAction').forEach(b => b.onclick = () => panel.classList.remove('open'));
     panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
@@ -2456,16 +2466,17 @@ function drawCatalogue(category) {
   const visible = editions ? editions.visibleParts(PART_CATALOGUE) : PART_CATALOGUE;
   const availableCategories = new Set(visible.map(p => p.category));
   $('#partCatalogue [data-pcat]').forEach(button => { button.hidden = button.dataset.pcat !== 'All' && !availableCategories.has(button.dataset.pcat); });
-  grid.innerHTML = visible.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
+  grid.innerHTML = visible.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>'+(isDemo()?'Preview component':'Tap to add 3D part →')+'</small></button>').join('');
   grid.querySelectorAll('[data-part-id]').forEach(b => b.onclick = () => addCataloguePart(b.dataset.partId));
   const proOnly = editions && !editions.has('fullPartsLibrary');
+  if (isDemo()) { const note = $('#partCatalogue .pcNote'); if (note) note.textContent = 'Demo preview: browse the component catalogue, but adding parts is unlocked in the £40 Full Edition.'; }
   const note = $('#partCatalogue .pcNote');
   if (note) note.textContent = proOnly ? 'Basic includes a starter set. The full searchable parts library is available in Pro. Dimensions are provisional; verify the real part before manufacture.' : 'Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.';
   let upgradeButton = $('#partCatalogue #pcUpgradePro');
   if (proOnly && !upgradeButton) {
     upgradeButton = document.createElement('button');
     upgradeButton.type = 'button'; upgradeButton.id = 'pcUpgradePro'; upgradeButton.className = 'pcPhotoCta';
-    upgradeButton.textContent = 'Unlock Pro features';
+    upgradeButton.textContent = 'Unlock Full Edition · £40';
     upgradeButton.onclick = openUpgradePanel;
     note && note.parentNode.insertBefore(upgradeButton, note);
   } else if (!proOnly && upgradeButton) upgradeButton.remove();
@@ -2606,6 +2617,7 @@ function openPartPhotoPanel() {
   panel.classList.add('open');
 }
 function addCataloguePart(id) {
+  if (isDemo()) { const item = PART_CATALOGUE.find(p => p.id === id); return toast((item ? item.name : 'Part') + ' · preview only. Unlock the £40 Full Edition to add parts.'); }
   if (CAD.editions && !CAD.editions.canUsePart(id)) return toast('That component is in the Pro parts library');
   const item = PART_CATALOGUE.find(p => p.id === id); if (!item || !S.spec) return toast('Open a design first');
   const part = item.make(), spec = JSON.parse(JSON.stringify(S.spec));
@@ -2679,6 +2691,7 @@ async function loadExamples() {
 }
 function loadExample(id) {
   const ex = S.examples[id]; if (!ex) return false;
+  if (isDemo()) { const current = S.docId && S.docs[S.docId]; if (!current) return false; current.spec = JSON.parse(JSON.stringify(ex)); current.spec.__trusted = true; current.name = current.spec.name || id; current.ov = {}; current.updated = Date.now(); return openDoc(current.id); }
   const source = 'example:' + id;
   let doc = Object.values(S.docs).find(d => d.source === source);
   const spec = JSON.parse(JSON.stringify(ex)); spec.__trusted = true;
@@ -2687,12 +2700,14 @@ function loadExample(id) {
   return openDoc(doc.id);
 }
 function seedWorkspace() {
+  if (isDemo()) { const id = addDoc(blankSpec('My demo project'), { name: 'My demo project' }); return id; }
   Object.entries(S.examples).forEach(([id, ex]) => {
     const spec = JSON.parse(JSON.stringify(ex)); spec.__trusted = true;
     addDoc(spec, { name: spec.name || id, source: 'example:' + id });
   });
 }
 async function exportWorkspace() {
+  if (isDemo()) return upgradeHint('Project export');
   persistActive();
   const pack = CAD.store.pack(S.docs, S.docId);
   const name = 'image-to-cad-workspace.json';
@@ -2701,6 +2716,7 @@ async function exportWorkspace() {
   toast('Downloaded ' + Object.keys(pack.docs).length + ' design' + (Object.keys(pack.docs).length === 1 ? '' : 's') + ' to a .json file');
 }
 async function importWorkspaceFile(file) {
+  if (isDemo()) return upgradeHint('Project import');
   if (!file) return;
   let text; try { text = await file.text(); } catch (e) { return toast('Could not read file'); }
   let pack; try { pack = CAD.store.unpack(text); } catch (e) { return toast(e.message || 'Invalid designs file'); }
@@ -2748,6 +2764,7 @@ function boot() {
     if (ws && ws.docs && Object.keys(ws.docs).length) {
       S.docs = ws.docs;
       Object.values(S.docs).forEach(d => { if (!d.id) d.id = uid(); });
+      if (isDemo()) { const keep = S.docs[ws.activeId] || Object.values(S.docs)[0]; S.docs = keep ? { [keep.id]: keep } : {}; }
     } else seedWorkspace();
     renderSpecPane(); renderAI();
     const want = new URLSearchParams(location.search).get('example');
