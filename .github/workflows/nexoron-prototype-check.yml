@@ -25,3 +25,5 @@ jobs:
 # Keep connection relationship removal covered by the prototype test workflow.
 
 # Run prototype checks for touch gestures and the parts catalogue.
+
+# Verify touch tap suppression after gesture handling.
