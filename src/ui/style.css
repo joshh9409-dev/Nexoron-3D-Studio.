@@ -524,3 +524,5 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 #assemblyLibraryPanel .card{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 #assemblyLibraryPanel .btn{margin:5px 5px 0 0}
 @media(max-width:720px){#assemblyLibraryPanel{align-items:flex-end;padding:8px}#assemblyLibraryPanel .ppCard{max-height:92dvh;border-radius:20px 20px 12px 12px;padding:18px}}
+
+#importedAssemblyTools{position:fixed;inset:0;z-index:97;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(12,16,18,.62);overflow:auto}#importedAssemblyTools.open{display:flex}#importedAssemblyTools .ppCard{width:min(560px,100%);padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text)}#importedAssemblyTools .ppClose{float:right}#importedAssemblyTools .assemblyToolGroup{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px}#importedAssemblyTools .assemblyToolGroup b{display:block;margin-bottom:8px}#importedAssemblyTools .btn{margin:4px}
