@@ -11,18 +11,18 @@
       const a=String(row.a||''), b=String(row.b||''), type=TYPES.includes(row.type)?row.type:'fixed';
       if(!a||!b||a===b) return;
       const key=[a,b].sort().join('|'); if(seen.has(key)) return; seen.add(key);
-      out.push({id:String(row.id||('conn-'+key)),a,b,type,label:String(row.label||''),status:'reviewed',createdAt:Number.isFinite(+row.createdAt)?+row.createdAt:0,parameters:cleanParams(row.parameters)});
+      out.push({id:String(row.id||('conn-'+key)),a,b,aKey:String(row.aKey||''),bKey:String(row.bKey||''),type,label:String(row.label||''),status:'reviewed',createdAt:Number.isFinite(+row.createdAt)?+row.createdAt:0,parameters:cleanParams(row.parameters),anchorA:vec(row.anchorA),anchorB:vec(row.anchorB),axisA:vec(row.axisA,[1,0,0]),axisB:vec(row.axisB,[1,0,0])});
     });
     return out;
   }
-  function cleanParams(p){
+  function vec(v,fallback){return Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(+x))?v.map(Number):fallback||[0,0,0];}\n  function cleanParams(p){
     p=p&&typeof p==='object'?p:{}; const out={};
     ['angle','offset','gap','min','max'].forEach(k=>{if(Number.isFinite(+p[k]))out[k]=+p[k];});
     return out;
   }
   function upsert(rows,record){
     const next=normalize(rows), item=normalize([record])[0]; if(!item) throw new Error('Connection requires two different part IDs');
-    const key=[item.a,item.b].sort().join('|'), i=next.findIndex(x=>[x.a,x.b].sort().join('|')===key);
+    const key=item.aKey&&item.bKey?[item.aKey,item.bKey].sort().join('|'):[item.a,item.b].sort().join('|'), i=next.findIndex(x=>(item.aKey&&item.bKey?[x.aKey,x.bKey].sort().join('|'):[x.a,x.b].sort().join('|'))===key);
     if(i>=0) next[i]=Object.assign({},next[i],item); else next.push(item);
     return next;
   }
