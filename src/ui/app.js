@@ -2418,16 +2418,24 @@ function openPartCatalogue() {
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
     pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
     pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
-    pane.querySelector('#pcOpenPhotoPanel').onclick = openPartPhotoPanel;
+    pane.querySelector('#pcOpenPhotoPanel').onclick = () => { if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature'); openPartPhotoPanel(); };
   }
   drawCatalogue('Magnets'); pane.classList.add('open');
 }
 function drawCatalogue(category) {
   const grid = $('#partCatalogue .pcGrid'); if (!grid) return;
-  grid.innerHTML = PART_CATALOGUE.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
+  const editions = CAD.editions;
+  const visible = editions ? editions.visibleParts(PART_CATALOGUE) : PART_CATALOGUE;
+  grid.innerHTML = visible.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
   grid.querySelectorAll('[data-part-id]').forEach(b => b.onclick = () => addCataloguePart(b.dataset.partId));
+  const proOnly = editions && !editions.has('fullPartsLibrary');
+  const note = $('#partCatalogue .pcNote');
+  if (note) note.textContent = proOnly ? 'Basic includes a starter set. The full searchable parts library is available in Pro. Dimensions are provisional; verify the real part before manufacture.' : 'Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.';
+  const photo = $('#partCatalogue #pcOpenPhotoPanel');
+  if (photo) { photo.hidden = !!(editions && !editions.has('photoPartGeneration')); }
 }
 async function addPartFromPhotos() {
+  if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature');
   if (!S.spec) return toast('Open a design first');
   const input = $('#pcPhotoFiles'), files = input && [...input.files].filter(f => /^image\//.test(f.type)).slice(0, 6);
   if (!files || !files.length) return toast('Choose at least one part photo');
@@ -2471,6 +2479,7 @@ function openPartPhotoPanel() {
   panel.classList.add('open');
 }
 function addCataloguePart(id) {
+  if (CAD.editions && !CAD.editions.canUsePart(id)) return toast('That component is in the Pro parts library');
   const item = PART_CATALOGUE.find(p => p.id === id); if (!item || !S.spec) return toast('Open a design first');
   const part = item.make(), spec = JSON.parse(JSON.stringify(S.spec));
   spec.groups = spec.groups || [];
