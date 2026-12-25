@@ -371,13 +371,13 @@ function applyNavMode() {
   const m = S.nav; $$('#navMode button').forEach(b => b.classList.toggle('on', b.dataset.nav === m));
   $$('#movePlane button').forEach(b => b.classList.toggle('on', b.dataset.plane === S.movePlane));
   $('#movePlane').style.display = m === 'move' ? 'inline-flex' : 'none';
-  controls.enableRotate = m === 'orbit'; controls.enablePan = m !== 'move' && m !== 'part';
+  controls.enableRotate = m === 'orbit'; controls.enablePan = m !== 'move' && m !== 'part' && m !== 'rotate';
   controls.mouseButtons.LEFT = m === 'pan' ? T.MOUSE.PAN : T.MOUSE.ROTATE;
-  cv.style.cursor = S.meas.on ? 'crosshair' : (m === 'pan' ? 'grab' : (m === 'move' || m === 'part') ? 'move' : '');
+  cv.style.cursor = S.meas.on ? 'crosshair' : (m === 'pan' ? 'grab' : (m === 'move' || m === 'part') ? 'move' : m === 'rotate' ? 'grab' : '');
   const planeHint = { xy: 'floor (XY)', xz: 'front (XZ)', yz: 'side (YZ)' }[S.movePlane];
-  const bl = $('#hudBL'); if (bl) bl.textContent = m === 'pan' ? 'Drag to slide the view · scroll to zoom' : m === 'move' ? 'Drag to slide the model on the ' + planeHint : m === 'part' ? 'Drag a component to reposition only that piece · use Inspect for exact rotation' : 'Drag to orbit · Shift-click to multi-select · Shift-drag to box-select · right-drag to pan';
+  const bl = $('#hudBL'); if (bl) bl.textContent = m === 'pan' ? 'Drag to slide the view · scroll to zoom' : m === 'move' ? 'Drag to slide the model on the ' + planeHint : m === 'part' ? 'Drag a component to reposition only that piece' : m === 'rotate' ? 'Drag left/right for Z rotation and up/down for X rotation · use Inspect for exact angles' : 'Drag to orbit · Shift-click to multi-select · Shift-drag to box-select · right-drag to pan';
 }
-let down = null, draggingModel = null, draggingPart = null, marquee = null;
+let down = null, draggingModel = null, draggingPart = null, draggingRotate = null, marquee = null;
 function hitPartPlane(cx, cy, plane) {
   const r = cv.getBoundingClientRect(); mouse.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
   const p = V(0, 0, 0); return ray.ray.intersectPlane(plane, p) ? p : null;
@@ -391,6 +391,16 @@ function partsInRect(x0, y0, x1, y1) {
 cv.addEventListener('pointerdown', e => {
   cv.focus(); down = { x: e.clientX, y: e.clientY, shift: e.shiftKey, button: e.button };
   if (e.shiftKey && S.nav === 'orbit' && e.button === 0 && !S.meas.on) { controls.enabled = false; marquee = { x0: e.clientX, y0: e.clientY }; cv.setPointerCapture(e.pointerId); return; }
+  if (S.nav === 'rotate' && e.button === 0 && !S.meas.on) {
+    const h = pickAt(e.clientX, e.clientY);
+    if (h) {
+      const R = h.object.userData.R; setSel([R]);
+      const current = S.instanceTransforms[R.instanceKey] || { translation: [0,0,0], rotation: [0,0,0] };
+      draggingRotate = { R, x: e.clientX, y: e.clientY, rotation0: current.rotation.slice() };
+      controls.enabled = false; cv.setPointerCapture(e.pointerId);
+    }
+    return;
+  }
   if (S.nav === 'part' && e.button === 0 && !S.meas.on) {
     const h = pickAt(e.clientX, e.clientY);
     if (h) {
@@ -418,6 +428,11 @@ cv.addEventListener('pointermove', e => {
     const box = $('#marquee'), r = wrap.getBoundingClientRect(), x = Math.min(marquee.x0, e.clientX) - r.left, y = Math.min(marquee.y0, e.clientY) - r.top;
     box.style.display = 'block'; box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.width = Math.abs(e.clientX - marquee.x0) + 'px'; box.style.height = Math.abs(e.clientY - marquee.y0) + 'px'; return;
   }
+  if (draggingRotate) {
+    const dx = e.clientX - draggingRotate.x, dy = e.clientY - draggingRotate.y, base = draggingRotate.rotation0;
+    S.instanceTransforms = CAD.instanceTransforms.set(S.instanceTransforms, draggingRotate.R.instanceKey, 'rotation', [base[0] - dy * 0.8, base[1], base[2] + dx * 0.8]);
+    applyTransforms(); return;
+  }
   if (draggingPart) {
     const p = hitPartPlane(e.clientX, e.clientY, draggingPart.plane); if (!p) return;
     const d = p.clone().sub(draggingPart.p0), base = draggingPart.translation0;
@@ -432,6 +447,9 @@ cv.addEventListener('pointerup', e => {
     const hits = partsInRect(marquee.x0, marquee.y0, e.clientX, e.clientY); $('#marquee').style.display = 'none';
     const moved = Math.hypot(e.clientX - marquee.x0, e.clientY - marquee.y0) > 6; marquee = null; controls.enabled = true; down = null;
     if (moved) { const n = new Set(S.sel); hits.forEach(R => n.add(R)); setSel([...n]); } return;
+  }
+  if (draggingRotate) {
+    draggingRotate = null; controls.enabled = true; pushHist(); persistActive(); renderInspect(); S.need = true;
   }
   if (draggingPart) {
     draggingPart = null; controls.enabled = true; pushHist(); persistActive(); renderInspect(); S.need = true;
