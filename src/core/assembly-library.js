@@ -48,7 +48,8 @@ api.importInto=function(base,record){
       o[k]=remap(x,k);
     });return o;
   };
-  const parts=src.parts.map(p=>{const q=remap(p);q.id=partMap[p.id];return q;});
+  const assemblyId='assembly_'+suffix;
+  const parts=src.parts.map(p=>{const q=remap(p);q.id=partMap[p.id];q.assemblyId=assemblyId;return q;});
   out.parts=out.parts.concat(parts);
   out.groups=Array.isArray(out.groups)?out.groups:[];
   (src.groups||[]).forEach(g=>out.groups.push(remap(g)));
@@ -58,6 +59,6 @@ api.importInto=function(base,record){
   Object.keys(record.instanceTransforms||{}).forEach(key=>{const m=/^(.+)#(\d+)$/.exec(key);if(m&&partMap[m[1]])importedTransforms[partMap[m[1]]+'#'+m[2]]=clone(record.instanceTransforms[key]);});
   const transforms=Object.assign({},CAD.instanceTransforms?CAD.instanceTransforms.normalize(base.instanceTransforms||{}):base.instanceTransforms||{},importedTransforms);
   const constraints=(CAD.connectionConstraints?CAD.connectionConstraints.normalize(base.connectionConstraints||[]):clone(base.connectionConstraints||[])).concat((record.connectionConstraints||[]).map(c=>remap(c)));
-  return {spec:out,instanceTransforms:transforms,connectionConstraints:CAD.connectionConstraints?CAD.connectionConstraints.normalize(constraints):constraints,partMap,groupMap};
+  return {spec:out,instanceTransforms:transforms,connectionConstraints:CAD.connectionConstraints?CAD.connectionConstraints.normalize(constraints):constraints,partMap,groupMap,assemblyId};
 };
 })(typeof window!=='undefined'?window:globalThis);
