@@ -483,3 +483,16 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 .pcSearch{display:block;width:min(900px,100%);min-height:48px;margin:0 auto 14px;padding:0 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:500 15px var(--font);outline-offset:3px}
 .pcSearch::placeholder{color:var(--dim)}
 @media(max-width:720px){.pcCategories{overflow-x:auto;padding-bottom:4px}.pcCategories button{flex:none;padding:0 13px}.pcSearch{font-size:16px}}
+
+#partPhotoPanel{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(12,16,18,.62);overflow:auto}
+#partPhotoPanel.open{display:flex}
+#partPhotoPanel .ppCard{width:min(560px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--text);box-shadow:0 20px 70px #0005}
+.ppClose{float:right;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font-size:25px}
+.ppCard>small{display:block;color:var(--dim);font-size:10px;font-weight:700;letter-spacing:.12em;margin-top:8px}
+.ppCard h2{font-size:24px;margin:8px 0}.ppCard p{font-size:13px;line-height:1.5;color:var(--dim)}
+.ppCard label{display:block;margin:17px 0 7px;font-size:13px;font-weight:700}
+.ppCard input,.ppCard textarea{display:block;width:100%;min-height:46px;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font:inherit}
+.ppCard textarea{resize:vertical}.ppCard .ppHint{font-size:12px}
+.ppCard #pcAddFromPhotos,.pcPhotoCta{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:white;font:700 14px var(--font);padding:10px 14px}
+.ppCard #pcAddFromPhotos:disabled{opacity:.6}.pcPhotoCta{max-width:900px;margin:14px auto 0;display:block}
+@media(max-width:720px){#partPhotoPanel{align-items:flex-end;padding:8px}#partPhotoPanel .ppCard{max-height:92dvh;border-radius:20px 20px 12px 12px;padding:18px}}
