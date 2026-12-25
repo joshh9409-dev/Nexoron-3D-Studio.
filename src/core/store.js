@@ -119,7 +119,8 @@ Store.pack = function (docs, activeId) {
       source: d.source || null,
       updated: d.updated || 0,
       spec: d.spec,
-      ov: d.ov || {}
+      ov: d.ov || {},
+      instanceTransforms: d.instanceTransforms || {}
     };
   });
   return {
