@@ -648,7 +648,7 @@ function renderInspect() {
       <div class="grid2" style="margin-top:8px">
         ${['X','Y','Z'].map((axis,i)=>'<label class="transform-field">Axis '+axis+' (local)<input id="connectionAxis'+i+'" type="number" step="0.01" value="'+Number((saved&&saved.axisA||[1,0,0])[i]).toFixed(2)+'"></label>').join('')}
       </div>
-      ${saved ? '<button type="button" class="btn sm" data-a="save-axis" style="width:100%;margin-top:6px">Save connection axis</button>' : ''}
+      ${saved ? '<div class="grid2" style="margin-top:6px"><button type="button" class="btn sm" data-a="save-axis">Save connection axis</button><button type="button" class="btn sm danger" data-a="remove-connection">Remove relationship</button></div>' : ''}
       <button type="button" class="btn sm pri" data-a="confirm-contact" style="width:100%;margin-top:8px">${saved ? 'Update connection constraint' : 'Confirm connection relationship'}</button>
       <h3>Change joinery to</h3><div class="matrow jchips" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${chips}</div>
       <h3>Actions</h3><div class="grid2">
@@ -781,6 +781,13 @@ function bindActs() {
     }
     else if (a === 'adjust') setTab('param');
     else if (a === 'aij') startJointRevise(S.target && S.target.method);
+    else if (a === 'remove-connection') {
+      const t=S.target;if(!t)return;
+      const record=S.connectionConstraints.find(c=>c.aKey===t.aKey&&c.bKey===t.bKey);
+      if(!record)return toast('No saved relationship for this pair');
+      S.connectionConstraints=CAD.connectionConstraints.remove(S.connectionConstraints,record.id);
+      pushHist();persistActive();applyTransforms();renderInspect();toast('Connection relationship removed');
+    }
     else if (a === 'save-axis') {
       const t=S.target;if(!t)return;
       const pair=[t.cutId||t.a,t.addId||t.b].sort().join('|');
