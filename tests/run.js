@@ -78,6 +78,13 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     ok(result.instanceTransforms[ids[1]+'#1']);eq(result.connectionConstraints.length,1);
     eq(result.connectionConstraints[0].a,ids[1]);eq(result.connectionConstraints[0].b,ids[2]);
   });
+  await t('imported assembly receives a shared identity for group operations', () => {
+    const A=CAD.assemblyLibrary;
+    const base={parts:[],groups:[],materials:{},params:{}};
+    const rec=A.create({parts:[{id:'one',instances:[{qtyIdx:1}]},{id:'two',instances:[{qtyIdx:1}]}],groups:[]});
+    const merged=A.importInto(base,rec);
+    ok(merged.assemblyId);eq(merged.spec.parts[0].assemblyId,merged.assemblyId);eq(merged.spec.parts[1].assemblyId,merged.assemblyId);
+  });
   console.log('mesh surface contact');
   await t('measures world-space mesh clearance rather than trusting overlapping bounds', () => {
     const A = new THREE.Mesh(new THREE.BoxGeometry(10,10,10), new THREE.MeshBasicMaterial());
