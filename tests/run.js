@@ -103,6 +103,26 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     const row=CAD.connectionConstraints.normalize([{a:'a',b:'b',type:'wormhole'}])[0];
     eq(row.type,'fixed');
   });
+  console.log('instance-aware assembly solver');
+  await t('fixed connection solver aligns saved instance anchors without changing authored geometry', () => {
+    const A=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial());
+    const B=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial());
+    const root=new THREE.Group();root.add(A,B);B.position.set(10,0,0);root.updateMatrixWorld(true);
+    const rows=[{id:'c1',a:'a',b:'b',aKey:'a#1',bKey:'b#1',type:'fixed',anchorA:[0,0,0],anchorB:[0,0,0],axisA:[1,0,0],axisB:[1,0,0]}];
+    const result=CAD.connectionSolver.solve(rows,[{instanceKey:'a#1',mesh:A},{instanceKey:'b#1',mesh:B}],THREE,8);
+    root.updateMatrixWorld(true);
+    const pa=A.localToWorld(new THREE.Vector3()),pb=B.localToWorld(new THREE.Vector3());
+    ok(pa.distanceTo(pb)<1e-4,'anchors should converge'); ok(result.applied>0); eq(result.active,1);
+  });
+  await t('slider solver removes perpendicular anchor error but preserves axial separation', () => {
+    const A=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial());
+    const B=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshBasicMaterial());
+    const root=new THREE.Group();root.add(A,B);B.position.set(8,6,0);root.updateMatrixWorld(true);
+    const rows=[{id:'c2',a:'a',b:'b',aKey:'a#1',bKey:'b#1',type:'slider',anchorA:[0,0,0],anchorB:[0,0,0],axisA:[1,0,0],axisB:[1,0,0]}];
+    CAD.connectionSolver.solve(rows,[{instanceKey:'a#1',mesh:A},{instanceKey:'b#1',mesh:B}],THREE,8);root.updateMatrixWorld(true);
+    const delta=B.getWorldPosition(new THREE.Vector3()).sub(A.getWorldPosition(new THREE.Vector3()));
+    ok(Math.abs(delta.y)<1e-4,'perpendicular offset should be removed'); ok(Math.abs(delta.x-8)<1e-4,'slider travel along axis should remain');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
