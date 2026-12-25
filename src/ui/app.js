@@ -217,6 +217,14 @@ function marbleTexture() {
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
 }
 const TEX = { wood: woodTexture(), marble: marbleTexture() };
+Object.assign(CAD.DEFAULT_MATS, {
+  matte_black: { name: 'Matte black', color: 0x222428, metal: 0, rough: .94, rho: 1200 },
+  matte_white: { name: 'Matte white', color: 0xe9e9e5, metal: 0, rough: .92, rho: 1200 },
+  gloss_black: { name: 'Gloss black', color: 0x17191d, metal: .08, rough: .1, rho: 1200 },
+  gloss_red: { name: 'Gloss red', color: 0xb51f2b, metal: .06, rough: .12, rho: 1200 },
+  metallic_chrome: { name: 'Metallic chrome', color: 0xc8d0d8, metal: .98, rough: .16, rho: 7800 },
+  brushed_aluminium: { name: 'Brushed aluminium', color: 0xb8c1c9, metal: .88, rough: .48, rho: 2700 }
+});
 
 /* ---------------- materials ---------------- */
 const mc = {};
@@ -580,6 +588,18 @@ function applyMaterial(matKey) {
   (S.spec.parts || []).forEach(p => { if (ids.includes(p.id)) p.material = matKey; });
   const keep = new Set(ids); loadSpec(S.spec, S.ov, true); setSpecText(); setSel(S.R.filter(R => keep.has(R.def.id))); toast('Material set on ' + ids.length + ' part type(s): ' + ((CAD.DEFAULT_MATS[matKey] || {}).name || matKey));
 }
+function applyCustomColor(hex) {
+  const ids = selectedPartIds(); if (!ids.length) return toast('Select one or more parts first');
+  const value = String(hex || '').replace('#', '').slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(value)) return toast('Choose a valid colour');
+  const key = 'custom_' + value.toLowerCase();
+  S.spec.materials = S.spec.materials || {};
+  S.spec.materials[key] = { base: 'paint', name: 'Custom #' + value.toUpperCase(), color: parseInt(value, 16), metal: 0, rough: .55 };
+  (S.spec.parts || []).forEach(p => { if (ids.includes(p.id)) p.material = key; });
+  const keep = new Set(ids); loadSpec(S.spec, S.ov, true); setSpecText(); setSel(S.R.filter(R => keep.has(R.def.id)));
+  toast('Custom colour applied');
+}
+function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if (input) input.onchange = () => applyCustomColor(input.value); }
 function clearMeasure() { S.meas.objs.forEach(o => scene.remove(o)); S.meas.objs = []; S.meas.pts = []; const l = $('#mlabel'); if (l) l.style.display = 'none'; }
 function addMeasurePoint(p) {
   if (S.meas.pts.length >= 2) clearMeasure(); S.meas.pts.push(p.clone());
@@ -718,10 +738,10 @@ function renderInspect() {
     const cur = [...new Set([...S.sel].map(R => R.def.solid.mat))];
     const btn = (k, label) => `<button type="button" class="btn sm matbtn${cur.length === 1 && cur[0] === k ? ' on' : ''}" data-mat="${esc(k)}">${esc(label)}</button>`;
     const woods = CAD.WOOD_KEYS.map(k => btn(k, (CAD.DEFAULT_MATS[k] || { name: k }).name)).join('');
-    return `<h3>Wood / material</h3><div class="matrow">${woods}${btn('marble', 'Marble')}${btn('paint', 'Painted')}${btn('steel', 'Steel')}</div>
+    return `<h3>Material &amp; finish</h3><div class="matrow">${woods}${btn('marble', 'Marble')}${btn('paint', 'Painted')}${btn('steel', 'Steel')}${btn('aluminium', 'Aluminium')}${btn('brass', 'Brass')}${btn('plastic', 'Plastic')}${btn('rubber', 'Rubber')}${btn('matte_black', 'Matte black')}${btn('matte_white', 'Matte white')}${btn('gloss_black', 'Gloss black')}${btn('gloss_red', 'Gloss red')}${btn('metallic_chrome', 'Chrome')}${btn('brushed_aluminium', 'Brushed aluminium')}</div><label class="transform-field">Custom colour <input type="color" data-custom-color value="#c9a43a"></label>
       <div class="card">Applies to all <b>${selectedPartIds().length}</b> selected part type(s)${S.sel.size > selectedPartIds().length ? ' (' + S.sel.size + ' pieces)' : ''}. Shift-click a group or part in the tree to add more.</div>`;
   };
-  if (many) { const m = {}; S.sel.forEach(R => m[R.def.id] = (m[R.def.id] || 0) + 1); el.innerHTML = `<h3>${S.sel.size} pieces selected</h3><div class="kv">${Object.entries(m).map(([id, n]) => `<span>${esc(S.M.defs.get(id).name)}</span><span>${n}×</span>`).join('')}</div>${matPicker()}${acts()}`; bindActs(); return; }
+  if (many) { const m = {}; S.sel.forEach(R => m[R.def.id] = (m[R.def.id] || 0) + 1); el.innerHTML = `<h3>${S.sel.size} pieces selected</h3><div class="kv">${Object.entries(m).map(([id, n]) => `<span>${esc(S.M.defs.get(id).name)}</span><span>${n}×</span>`).join('')}</div>${matPicker()}${acts()}`; bindActs(); bindCustomColor(); return; }
   const sz = d.size, rows = d.solid.exact ? fillFor().filter(r => r.part === d.id + '#' + first.inst.qtyIdx) : [], by = {};
   rows.forEach(r => { const k = r.tag; (by[k] = by[k] || { n: 0, by: new Set(), ok: true }).n++; r.by.split('+').filter(Boolean).forEach(x => by[k].by.add(x)); if (r.ratio < .999) by[k].ok = false; });
   const lab = {}; (d.solid.feat || []).forEach(f => { if (f.label && !lab[f.tag]) lab[f.tag] = f.label; });
@@ -748,7 +768,7 @@ function renderInspect() {
     </div>
     ${matPicker()}
     ${d.spec || d.notes.length ? `<div class="card"><b>Spec</b>${esc(note(d.spec))}${d.notes.length ? '<br>' + d.notes.map(n => esc(note(n))).join('<br>') : ''}</div>` : ''}
-    ${Object.keys(by).length ? `<h3>Joinery on this part</h3><table>${Object.entries(by).map(([tag, v]) => `<tr><td>${esc(note(lab[tag] || tag))}</td><td class="n">${v.n}×</td><td class="${v.ok ? 'pass' : 'fail'}">${v.ok ? '✓ ' + esc([...v.by].join(', ')) : '✗ not filled'}</td></tr>`).join('')}</table>` : ''}${acts()}`; bindActs(); bindInstanceTransform(first);
+    ${Object.keys(by).length ? `<h3>Joinery on this part</h3><table>${Object.entries(by).map(([tag, v]) => `<tr><td>${esc(note(lab[tag] || tag))}</td><td class="n">${v.n}×</td><td class="${v.ok ? 'pass' : 'fail'}">${v.ok ? '✓ ' + esc([...v.by].join(', ')) : '✗ not filled'}</td></tr>`).join('')}</table>` : ''}${acts()}`; bindActs(); bindCustomColor(); bindInstanceTransform(first);
 }
 function bindInstanceTransform(R) {
   const card = $('#p-insp .instance-transform'); if (!card) return;
