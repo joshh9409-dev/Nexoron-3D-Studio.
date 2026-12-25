@@ -3623,6 +3623,53 @@ magnetFamilies.forEach(([kind,label,w,h,d,shape])=>{
 });
 PART_CATALOGUE.push(...MAGNET_COMPONENT_PARTS);
 
+/* 3D-printing and fabrication: 36 new editable models to close the 2,000 running target. */
+function fabricationPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('fab-'+id,name,'3D-printing and fabrication components',dims,'printed polymer',prims,note||'simplified editable fabrication accessory envelope; check printer, material, tolerance and process compatibility before use');
+}
+const FABRICATION_COMPONENT_PARTS=[];
+const fabricationFamilies=[
+ ['print-bed','Printer build plate',220,220,5,'plate'],
+ ['spool-holder','Filament spool holder',65,65,120,'roller'],
+ ['filament-guide','Filament guide',24,18,30,'guide'],
+ ['nozzle-block','Hotend heater block envelope',20,20,12,'block'],
+ ['extruder-body','Filament extruder body',45,40,35,'block'],
+ ['linear-rail-carriage','Linear rail carriage block',45,35,25,'block'],
+ ['lead-screw-nut','Lead screw nut housing',30,30,22,'block'],
+ ['workholding-clamp','Fabrication workholding clamp',100,35,65,'clamp'],
+ ['honeycomb-panel','Laser-cut honeycomb support panel',180,180,12,'panel']
+];
+fabricationFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=4;v++){
+  const scale=.75+v*.17,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[];
+  if(shape==='plate'||shape==='panel'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='panel'){
+    for(let k=0;k<4;k++){
+     const x=-W*.3+k*W*.2;
+     prims.push({type:'box',min:[x,-H*.38,D/2],max:[x+W*.08,H*.38,D/2+1]});
+    }
+   }
+  } else if(shape==='roller'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.46,seg:32});
+   prims.push({type:'cylinder',base:[0,0,-D/2-4],axis:'+z',length:4,r:Math.min(W,H)*.2,seg:24});
+  } else if(shape==='guide'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'tube',base:[0,0,D/2],axis:'+z',length:Math.max(2,D*.25),outer:Math.min(W,H)*.42,inner:Math.min(W,H)*.24,seg:24});
+  } else if(shape==='clamp'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.35,H*.25,-D/2],max:[W*.35,H*.48,D/2]});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='block')prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:Math.max(2,D*.12),r:Math.min(W,H)*.2,seg:24});
+  }
+  FABRICATION_COMPONENT_PARTS.push(fabricationPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...FABRICATION_COMPONENT_PARTS);
+
+
 
 
 
