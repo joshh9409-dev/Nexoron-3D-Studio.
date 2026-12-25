@@ -3218,7 +3218,7 @@ const powerModules=[
  ['usb-power-module',30,20,10],['wireless-power-coil',45,45,5],
  ['supercapacitor-module',40,25,25],['power-relay-module',35,25,18],
  ['contactor-module',60,40,35],['battery-isolator',55,35,30],
- ['solar-panel-small',100,70,5],['solar-panel-medium',150,100,6]
+ ['solar-panel-small',100,70,5],['solar-panel-medium',150,100,6],['portable-power-station',180,120,100],['battery-charger-module',70,45,25],['inverter-housing',100,65,45],['power-supply-enclosure',90,55,35],['terminal-power-block',50,30,22],['dc-ups-module',80,50,30],['energy-meter-module',65,40,28],['battery-holder-4cell',70,35,18],['battery-holder-8cell',100,45,22]
 ];
 powerModules.forEach(([kind,w,h,d])=>{
  BATTERY_POWER_PARTS.push(powerPart('module-'+kind,kind.replace(/-/g,' ')+' module',w+' × '+h+' × '+d+' mm',[
