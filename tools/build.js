@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 let html = rd('index.html');
-const order = ['core/geo.js', 'core/curves.js', 'core/units.js', 'core/csg.js', 'core/checks.js', 'core/joinery.js', 'core/spec.js', 'core/exporter.js', 'core/store.js', 'core/analytics.js', 'ai/vision.js', 'ui/guide.js', 'ui/terms.js', 'ui/shop.js', 'ui/scan.js', 'ui/app.js'];
+const order = ['core/geo.js', 'core/curves.js', 'core/units.js', 'core/measurement.js', 'core/annotations.js', 'core/csg.js', 'core/checks.js', 'core/joinery.js', 'core/spec.js', 'core/instance-transforms.js', 'core/mesh-contact.js', 'core/connection-constraints.js', 'core/connection-solver.js', 'core/assembly-library.js', 'core/exporter.js', 'core/export-formats.js', 'core/store.js', 'core/analytics.js', 'core/edition.js', 'ai/vision.js', 'ui/guide.js', 'ui/terms.js', 'ui/shop.js', 'ui/scan.js', 'ui/app.js'];
 const examples = {}; JSON.parse(rd('examples/index.json')).forEach(e => { examples[e.id] = JSON.parse(rd('examples/' + e.file)); });
 const js = 'window.EXAMPLES=' + JSON.stringify(examples) + ';\n' + order.map(f => rd('src/' + f)).join('\n');
 html = html.replace('<link rel="stylesheet" href="src/ui/style.css">', () => '<style>' + rd('src/ui/style.css') + '</style>');
