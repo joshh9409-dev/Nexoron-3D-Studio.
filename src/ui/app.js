@@ -2412,10 +2412,10 @@ const PART_CATALOGUE = [
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
-    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
-    pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });\n    pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
+    pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });\n    pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');\n    pane.querySelector('#pcOpenPhotoPanel').onclick = openPartPhotoPanel;
   }
   drawCatalogue('Magnets'); pane.classList.add('open');
 }
@@ -2423,6 +2423,43 @@ function drawCatalogue(category) {
   const grid = $('#partCatalogue .pcGrid'); if (!grid) return;
   grid.innerHTML = PART_CATALOGUE.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
   grid.querySelectorAll('[data-part-id]').forEach(b => b.onclick = () => addCataloguePart(b.dataset.partId));
+}
+async function addPartFromPhotos() {
+  if (!S.spec) return toast('Open a design first');
+  const input = $('#pcPhotoFiles'), files = input && [...input.files].filter(f => /^image\\//.test(f.type)).slice(0, 6);
+  if (!files || !files.length) return toast('Choose at least one part photo');
+  const description = ($('#pcPartDescription')?.value || '').trim();
+  if (!description) return toast('Describe the missing part and where it belongs');
+  if (S.ai.busy) return toast('AI is already working');
+  const kind = ($('#aiProv') && $('#aiProv').value) || (location.protocol !== 'file:' ? 'proxy' : 'anthropic');
+  const apiKey = ($('#aiKey') && $('#aiKey').value.trim()) || (() => { try { return localStorage.getItem('image-to-cad.key') || ''; } catch (e) { return ''; } })();
+  const model = ($('#aiModel') && $('#aiModel').value) || AI_MODELS[0].id;
+  if (kind === 'anthropic' && !apiKey) return toast('Add your Anthropic API key in AI settings first');
+  const button = $('#pcAddFromPhotos'); if (button) { button.disabled = true; button.textContent = 'Reading photos…'; }
+  S.ai.busy = true;
+  try {
+    const images = await Promise.all(files.map(async file => downscale(file, 1568)));
+    const ac = new AbortController(); S.ai.abort = ac;
+    const original = JSON.parse(JSON.stringify(S.spec));
+    const result = await CAD.vision.run({
+      images, task:'revise', prevSpec:original, domain:'furniture', inputMode:'photo',
+      hints:'ADD ONE NEW PHYSICAL PART TYPE to the existing design using the supplied reference photos. User description: '+description+'. Preserve every existing part, id, geometry, material, placement, instance transform, group, parameter and relationship unchanged. Do not redesign, remove, rename, resize, or reposition existing parts. Add the new part as a new entry in parts with a unique id, sensible editable mesh/solid geometry, material, approximate dimensions clearly marked as provisional, and one instance positioned near the intended assembly location only if the photos and description support that placement. If placement is unclear, put it beside the assembly and state the assumption. Treat photos as references, not dimensionally accurate measurements. Do not claim hidden details are known.',
+      provider:{kind,apiKey,model}, maxRounds:2, quality:'balanced', visual:false, signal:ac.signal,
+      onLog:m=>{if(button)button.textContent=String(m).slice(0,48);}
+    });
+    const beforeIds = new Set((original.parts||[]).map(p=>p.id));
+    const added = (result.spec.parts||[]).filter(p=>!beforeIds.has(p.id));
+    if (!added.length) throw new Error('The model did not return a distinct new part. Try clearer photos and a more specific description.');
+    if (!loadSpec(result.spec, Object.assign({},S.ov), true)) throw new Error('The updated design failed to load. Your original design remains available in history.');
+    setSpecText(); renderInspect(); viewNow('iso'); setSel(S.R.filter(r=>added.some(p=>p.id===r.def.id)));
+    $('#partPhotoPanel').classList.remove('open'); $('#partCatalogue').classList.remove('open'); mobileShowEditor();
+    toast(added.length+' new part type'+(added.length===1?'':'s')+' added. Check dimensions and placement.');
+  } catch(e) { toast('Could not add part: '+e.message); }
+  finally { S.ai.busy=false; S.ai.abort=null; if(button){button.disabled=false;button.textContent='Add part to current design';} }
+}
+function openPartPhotoPanel() {
+  const panel=$('#partPhotoPanel'); if(!panel) return;
+  panel.classList.add('open');
 }
 function addCataloguePart(id) {
   const item = PART_CATALOGUE.find(p => p.id === id); if (!item || !S.spec) return toast('Open a design first');
@@ -2437,6 +2474,11 @@ function addCataloguePart(id) {
   toast(part.name+' added to your design');
 }
 
+const partPhotoPanel = document.createElement('section');
+partPhotoPanel.id='partPhotoPanel'; partPhotoPanel.setAttribute('aria-label','Add a missing part from photos');
+partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Add a missing part</h2><p>Upload up to six views of the component. The existing design is supplied as context; the AI should add a new part without rebuilding the rest.</p><label for="pcPhotoFiles">Part photos</label><input id="pcPhotoFiles" type="file" accept="image/*" multiple><label for="pcPartDescription">What is it, and where does it fit?</label><textarea id="pcPartDescription" rows="3" placeholder="Example: M8 mounting bracket that attaches the motor to the base plate."></textarea><p class="ppHint">Photos do not establish exact dimensions. Confirm measurements, material and fit before manufacturing.</p><button type="button" id="pcAddFromPhotos">Add part to current design</button></div>';
+document.body.appendChild(partPhotoPanel);
+partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
 document.addEventListener('click', e => {
