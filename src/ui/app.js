@@ -84,12 +84,14 @@ function wsPayload() {
 }
 function writeWS() {
   const payload = wsPayload();
+  if (isDemo()) { try { localStorage.setItem('nexoron.demo.workspace', JSON.stringify(payload)); } catch (_) {} return; }
   if (CAD.store && CAD.store.write) CAD.store.write(payload).catch(() => {});
   else {
     try { localStorage.setItem((CAD.store && CAD.store.LS_KEY) || 'image-to-cad.workspace', JSON.stringify(payload)); } catch (e) { /* quota */ }
   }
 }
 async function readWS() {
+  if (isDemo()) { try { return JSON.parse(localStorage.getItem('nexoron.demo.workspace') || 'null'); } catch (_) { return null; } }
   if (CAD.store && CAD.store.read) return CAD.store.read();
   try { return JSON.parse(localStorage.getItem('image-to-cad.workspace')); } catch (e) { return null; }
 }
@@ -1019,6 +1021,7 @@ function renderExport() {
   info();
 }
 async function exportHitlDataset() {
+  if (isDemo()) return upgradeHint('Data export');
   try {
     const out = await CAD.store.datasetExportFiles();
     const n = out.pack.stats.feedbackCount + out.pack.stats.exampleCount;
@@ -1116,6 +1119,7 @@ function renderLists() {
   $$('#p-lists [data-art]').forEach(b => b.onclick = () => downloadShopArtifact(b.dataset.art));
 }
 async function downloadShopArtifact(name) {
+  if (isDemo()) return upgradeHint('File downloads');
   if (!CAD.shop || !CAD.shop.state.jobId) return toast('No shop job');
   try {
     const url = CAD.shop.artifactUrl(CAD.shop.state.jobId, name);
@@ -1298,7 +1302,7 @@ function renderSpecPane() {
   $('#spApply').onclick = () => { let spec; try { spec = JSON.parse($('#specTxt').value); } catch (e) { S.lastErrors = ['JSON: ' + e.message]; S.lastWarnings = []; return renderSpecErrors(); } if (loadSpec(spec, {})) toast('Applied'); };
   $('#spFmt').onclick = () => { try { $('#specTxt').value = JSON.stringify(JSON.parse($('#specTxt').value), null, 1); } catch (e) { toast('Not valid JSON: ' + e.message); } };
   $('#spDl').onclick = () => deliver('spec', [{ name: safe(S.M.meta.name) + '.spec.json', data: $('#specTxt').value }]);
-  $('#spUp').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('#specTxt').value = t; $('#spApply').click(); }); };
+  $('#spUp').onchange = e => { if (isDemo()) return upgradeHint('Project import'); const f = e.target.files[0]; if (!f) return; f.text().then(t => { $('#specTxt').value = t; $('#spApply').click(); }); };
 }
 function setSpecText() { const t = $('#specTxt'); if (t && S.spec) t.value = jsonOf(S.spec); }
 function renderSpecErrors() { const el = $('#specErr'); if (!el) return; el.innerHTML = (S.lastErrors.length ? `<div class="card fail"><b>Errors</b>${S.lastErrors.slice(0, 12).map(esc).join('<br>')}</div>` : '') + (S.lastWarnings.length ? `<div class="card warn"><b>Warnings</b>${S.lastWarnings.slice(0, 8).map(esc).join('<br>')}</div>` : ''); }
