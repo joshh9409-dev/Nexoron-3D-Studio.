@@ -17,7 +17,9 @@
   });
   const PRO = Object.freeze(Object.keys(FEATURES).reduce((out, key) => { out[key] = true; return out; }, {}));
   const BASIC_STARTER_PARTS = Object.freeze(['bar-magnet', 'disc-magnet', 'hex-bolt', 'washer']);
-  const requested = String(root.NEXORON_EDITION || 'development').toLowerCase();
+  let configured = root.NEXORON_EDITION || 'development';
+  try { if (root.location && root.location.search) configured = new URLSearchParams(root.location.search).get('edition') || configured; } catch (_) { /* non-browser test/runtime */ }
+  const requested = String(configured).toLowerCase();
   const edition = requested === 'basic' || requested === 'pro' ? requested : 'development';
   const capabilities = edition === 'basic' ? FEATURES : PRO;
   const api = Object.freeze({
