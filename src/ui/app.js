@@ -1154,11 +1154,11 @@ function findLikelyContacts() {
     const overlap = Math.max(0, Math.min(amax[faceAxes[0]],bmax[faceAxes[0]]) - Math.max(amin[faceAxes[0]],bmin[faceAxes[0]])) *
       Math.max(0, Math.min(amax[faceAxes[1]],bmax[faceAxes[1]]) - Math.max(amin[faceAxes[1]],bmin[faceAxes[1]]));
     const broad = { axis, gap: boundsDistance, overlap };
-    let surface = { minDistance: Infinity, nearSamples: 0, samples: 0, approximate: false };
+    let surface = { minDistance: Infinity, nearSamples: 0, samples: 0, nodePairs: 0, approximate: false };
     for (const ma of A.meshes) for (const mb of B.meshes) {
       const result = CAD.meshContact.analyze(ma, mb, T, tolerance, { maxTriangles: 300 });
       surface.minDistance = Math.min(surface.minDistance, result.minDistance);
-      surface.nearSamples += result.nearSamples || 0; surface.samples += result.samples || 0;
+      surface.nearSamples += result.nearSamples || 0; surface.samples += result.samples || 0; surface.nodePairs += result.nodePairs || 0;
       surface.approximate = surface.approximate || !!result.approximate;
     }
     if (surface.minDistance <= tolerance) candidates.push({ A, B, ...broad, ...surface });
@@ -1170,7 +1170,7 @@ function findLikelyContacts() {
     'Triangle sampling' + (shown.some(p => p.approximate) ? ' is capped for large meshes.' : ' used all sampled triangles.') + '</div>' +
     '<div class="log">' + shown.map((p,i) => '<button type="button" class="btn sm" data-contact-index="' + i + '" style="display:block;width:100%;text-align:left;margin:4px 0">' +
       esc(p.A.R.def.name) + ' ↔ ' + esc(p.B.R.def.name) + ' · ' + (p.minDistance <= 1e-5 ? 'surface crossing/touch' : p.minDistance.toFixed(2) + ' mm surface clearance') +
-      ' · ' + p.samples + ' triangle pairs checked' + (p.approximate ? ' · mesh sample capped' : '') + '</button>').join('') + '</div>';
+      ' · ' + p.samples + ' triangle pairs / ' + p.nodePairs + ' BVH groups checked' + (p.approximate ? ' · mesh sample capped' : '') + '</button>').join('') + '</div>';
   out.querySelectorAll('[data-contact-index]').forEach(button => button.onclick = () => {
     const p = shown[Number(button.dataset.contactIndex)]; if (!p) return;
     const centre = p.A.centre.clone().add(p.B.centre).multiplyScalar(.5);
