@@ -5,7 +5,7 @@ const CAD=root.CAD||(root.CAD={}), A=CAD.annotations={};
 const clamp=n=>Math.max(0,Math.min(100,Number.isFinite(+n)?+n:0));
 A.normalize=function(rows){
   return (Array.isArray(rows)?rows:[]).filter(n=>n&&typeof n.id==='string'&&n.id.length>0)
-    .map(n=>({id:n.id,text:String(n.text||'').trim().slice(0,500),x:clamp(n.x),y:clamp(n.y)}))
+    .map(n=>({id:n.id,text:String(n.text||'').trim().slice(0,500),x:clamp(n.x),y:clamp(n.y),...(n.type==='material'?{type:'material',...(n.x2!=null&&n.y2!=null?{x2:clamp(n.x2),y2:clamp(n.y2)}:{})}:{})}))
     .filter(n=>n.text.length>0);
 };
 A.create=function(text,x,y,id){
