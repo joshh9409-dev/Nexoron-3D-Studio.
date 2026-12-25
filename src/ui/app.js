@@ -2453,7 +2453,13 @@ async function addPartFromPhotos() {
     const beforeIds = new Set((original.parts||[]).map(p=>p.id));
     const added = (result.spec.parts||[]).filter(p=>!beforeIds.has(p.id));
     if (!added.length) throw new Error('The model did not return a distinct new part. Try clearer photos and a more specific description.');
-    if (!loadSpec(result.spec, Object.assign({},S.ov), true)) throw new Error('The updated design failed to load. Your original design remains available in history.');
+    // Treat the AI output as a source for new geometry only. Preserve the user's existing
+    // definitions, placements, dimensions, materials and assembly metadata byte-for-byte.
+    const merged = JSON.parse(JSON.stringify(original));
+    merged.parts = (merged.parts || []).concat(added.map(p => JSON.parse(JSON.stringify(p))));
+    merged.groups = merged.groups || [];
+    (result.spec.groups || []).forEach(g => { if (g && g.id && !merged.groups.some(x => x.id === g.id)) merged.groups.push(g); });
+    if (!loadSpec(merged, Object.assign({},S.ov), true)) throw new Error('The updated design failed to load. Your original design remains available in history.');
     setSpecText(); renderInspect(); viewNow('iso'); setSel(S.R.filter(r=>added.some(p=>p.id===r.def.id)));
     $('#partPhotoPanel').classList.remove('open'); $('#partCatalogue').classList.remove('open'); mobileShowEditor();
     toast(added.length+' new part type'+(added.length===1?'':'s')+' added. Check dimensions and placement.');
