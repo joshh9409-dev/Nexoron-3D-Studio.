@@ -120,7 +120,8 @@ Store.pack = function (docs, activeId) {
       updated: d.updated || 0,
       spec: d.spec,
       ov: d.ov || {},
-      instanceTransforms: d.instanceTransforms || {}
+      instanceTransforms: d.instanceTransforms || {},
+      connectionConstraints: CAD.connectionConstraints ? CAD.connectionConstraints.normalize(d.connectionConstraints || []) : (d.connectionConstraints || [])
     };
   });
   return {
