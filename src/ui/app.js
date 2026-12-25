@@ -16,7 +16,7 @@ const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {},
   ex: { scale: 5, bed: [220, 220, 250], split: true }, lastErrors: [], lastWarnings: [], ai: { img: null, busy: false, log: [], abort: null, reasoning: '', inventory: null, refOpen: true }, examples: {}, nav: 'orbit', movePlane: 'xy', leftOn: true, rightOn: true,
   docs: {}, docId: null, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
   shopScreen: null, /* null | intake | readback | progress | review — shop-grade Create */
-  feedback: { rating: null, tags: [], note: '', pending: false }, lastRun: null, target: null };
+  feedback: { rating: null, tags: [], note: '', pending: false }, lastRun: null, target: null, connectionConstraints: [] };
 function parseFracNum(s) {
   s = String(s || '').trim();
   const m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(s);
@@ -77,7 +77,7 @@ function blankSpec(name) {
 }
 function wsPayload() {
   const docs = {};
-  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {}, instanceTransforms: d.instanceTransforms || {} }; });
+  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {}, instanceTransforms: d.instanceTransforms || {}, connectionConstraints: CAD.connectionConstraints.normalize(d.connectionConstraints || []) }; });
   return { activeId: S.docId, docs, version: 1, updated: Date.now() };
 }
 function writeWS() {
@@ -100,19 +100,19 @@ function refreshDocSel() {
 function persistActive() {
   if (!S.docId || !S.docs[S.docId] || !S.spec) return;
   const d = S.docs[S.docId], clone = JSON.parse(JSON.stringify(S.spec));
-  d.spec = clone; d.ov = Object.assign({}, S.ov); d.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
+  d.spec = clone; d.ov = Object.assign({}, S.ov); d.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); d.connectionConstraints = CAD.connectionConstraints.normalize(S.connectionConstraints); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
   writeWS(); refreshDocSel();
 }
 function addDoc(spec, opts) {
   opts = opts || {}; const id = uid(), s = JSON.parse(JSON.stringify(spec)), name = opts.name || s.name || 'Untitled';
-  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), instanceTransforms: CAD.instanceTransforms.normalize(opts.instanceTransforms || {}), updated: Date.now() };
+  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), instanceTransforms: CAD.instanceTransforms.normalize(opts.instanceTransforms || {}), connectionConstraints: CAD.connectionConstraints.normalize(opts.connectionConstraints || []), updated: Date.now() };
   return id;
 }
 function openDoc(id, opts) {
   opts = opts || {}; const d = S.docs[id]; if (!d) return false;
   if (S.docId && S.docId !== id && S.spec) persistActive();
   const prev = S.docId; S.docId = id;
-  S.instanceTransforms = CAD.instanceTransforms.normalize(d.instanceTransforms || {}); const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
+  S.instanceTransforms = CAD.instanceTransforms.normalize(d.instanceTransforms || {}); S.connectionConstraints = CAD.connectionConstraints.normalize(d.connectionConstraints || []); const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
   if (ok) { setSpecText(); if (opts.view !== false) viewNow('iso'); writeWS(); refreshDocSel(); }
   else { S.docId = prev; refreshDocSel(); }
   return ok;
@@ -259,19 +259,19 @@ function clearTargetOverlay() {
 function disposeScene() { clearTargetOverlay(); while (root.children.length) root.remove(root.children[0]); S.R = []; S.sel.clear(); S.iso = null; S.hov = null; S.target = null; clearMeasure(); }
 /* returns true when the scene was replaced */
 const hist = { stack: [], i: -1, max: 50, lock: false, sig: '' };
-function histSig() { try { return JSON.stringify({ s: S.spec, o: S.ov, it: S.instanceTransforms }); } catch (e) { return String(Date.now()); } }
+function histSig() { try { return JSON.stringify({ s: S.spec, o: S.ov, it: S.instanceTransforms, cc: S.connectionConstraints }); } catch (e) { return String(Date.now()); } }
 function pushHist() {
   if (hist.lock || !S.spec) return;
   const sig = histSig(); if (sig === hist.sig) return;
   hist.stack = hist.stack.slice(0, hist.i + 1);
-  hist.stack.push({ spec: JSON.parse(JSON.stringify(S.spec)), ov: Object.assign({}, S.ov), instanceTransforms: CAD.instanceTransforms.normalize(S.instanceTransforms) });
+  hist.stack.push({ spec: JSON.parse(JSON.stringify(S.spec)), ov: Object.assign({}, S.ov), instanceTransforms: CAD.instanceTransforms.normalize(S.instanceTransforms), connectionConstraints: CAD.connectionConstraints.normalize(S.connectionConstraints) });
   if (hist.stack.length > hist.max) hist.stack.shift();
   hist.i = hist.stack.length - 1; hist.sig = sig;
 }
 function restoreHist() {
   const h = hist.stack[hist.i]; if (!h) return;
   hist.lock = true;
-  S.instanceTransforms = CAD.instanceTransforms.normalize(h.instanceTransforms || {}); loadSpec(JSON.parse(JSON.stringify(h.spec)), Object.assign({}, h.ov), true);
+  S.instanceTransforms = CAD.instanceTransforms.normalize(h.instanceTransforms || {}); S.connectionConstraints = CAD.connectionConstraints.normalize(h.connectionConstraints || []); loadSpec(JSON.parse(JSON.stringify(h.spec)), Object.assign({}, h.ov), true);
   setSpecText(); hist.lock = false; hist.sig = histSig();
 }
 function undo() { if (hist.i <= 0) return toast('Nothing to undo'); hist.i--; restoreHist(); toast('Undo'); }
