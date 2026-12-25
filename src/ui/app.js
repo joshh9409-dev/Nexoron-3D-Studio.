@@ -2558,6 +2558,109 @@ const ELECTRONICS_PARTS = [
 ];
 PART_CATALOGUE.push(...ELECTRONICS_PARTS);
 
+/* Fasteners category expansion: 214 additional selectable, editable parametric parts. */
+function fastenerPart(id,name,dims,prims,note) {
+  return catalogueMeshPart('fastener-'+id,name,'Fasteners',dims,'steel',prims,note||'simplified external geometry; thread profiles omitted');
+}
+const FASTENER_PARTS = [];
+const FASTENER_SIZES = [3,4,5,6,8,10,12,16];
+const FASTENER_LENGTHS = [12,16,20,25,30];
+FASTENER_SIZES.forEach(mm => FASTENER_LENGTHS.forEach(len => {
+  const r=mm/2, headR=mm*.9, headH=Math.max(2,mm*.65);
+  FASTENER_PARTS.push(fastenerPart('hex-bolt-m'+mm+'-'+len,'Hex-head bolt M'+mm+' × '+len+' mm','M'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r,seg:24},
+    {type:'extrude',plane:'xy',profile:[[headR,0],[headR/2,headR*.866],[-headR/2,headR*.866],[-headR,0],[-headR/2,-headR*.866],[headR/2,-headR*.866]],range:[len/2,len/2+headH]}
+  ]));
+}));
+/* Thin, flange and nylon-insert nut variants across eight common metric sizes. */
+FASTENER_SIZES.forEach(mm => ['thin','flange','nyloc'].forEach(kind => {
+  const across=mm*1.7, hole=mm/2+.25, thick=kind==='thin'?mm*.45:mm*.8;
+  const profile=[[across,0],[across/2,across*.866],[-across/2,across*.866],[-across,0],[-across/2,-across*.866],[across/2,-across*.866]];
+  const prims=[{type:'extrude',plane:'xy',profile,range:[-thick/2,thick/2],holes:[{c:[0,0],r:hole}]}];
+  if(kind==='flange') prims.push({type:'cylinder',base:[0,0,-thick/2],axis:'+z',length:1.2,r:across*.72,seg:40});
+  if(kind==='nyloc') prims.push({type:'cylinder',base:[0,0,thick/2],axis:'+z',length:2,r:across*.34,seg:32});
+  FASTENER_PARTS.push(fastenerPart(kind+'-nut-m'+mm,kind==='nyloc'?'Nylon-insert lock nut M'+mm:kind==='flange'?'Flange nut M'+mm:'Thin hex nut M'+mm,'M'+mm+' · '+kind+' nut',prims));
+}));
+/* Spring, fender and sealing washer families. */
+FASTENER_SIZES.forEach(mm => ['spring','fender','sealing'].forEach(kind => {
+  const inner=mm/2+.3, outer=kind==='fender'?mm*1.55:mm*1.05, thick=kind==='spring'?1.4:kind==='sealing'?2:1.8;
+  const prims=[{type:'tube',base:[0,0,-thick/2],axis:'+z',length:thick,ro:outer,ri:inner,seg:40}];
+  if(kind==='sealing') prims.push({type:'tube',base:[0,0,-.5],axis:'+z',length:1,ro:outer*.82,ri:inner,seg:40});
+  FASTENER_PARTS.push(fastenerPart(kind+'-washer-m'+mm,kind==='spring'?'Spring lock washer M'+mm:kind==='fender'?'Fender washer M'+mm:'Sealing washer M'+mm,'M'+mm+' · '+kind+' washer',prims));
+}));
+/* Socket-head cap screws: three lengths for each size, excluding existing M6 × 30. */
+FASTENER_SIZES.forEach(mm => [8,12,16].forEach(len => {
+  const r=mm/2, headR=mm*.8, headH=mm*.65;
+  FASTENER_PARTS.push(fastenerPart('socket-screw-m'+mm+'-'+len,'Socket-head cap screw M'+mm+' × '+len+' mm','M'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r,seg:24},
+    {type:'cylinder',base:[0,0,len/2],axis:'+z',length:headH,r:headR,seg:32},
+    {type:'cylinder',base:[0,0,len/2+headH-.8],axis:'+z',length:.8,r:headR*.28,seg:6}
+  ]));
+}));
+/* Countersunk machine screws: five diameters, four lengths each. */
+[3,4,5,6,8].forEach(mm => [10,16,20,25].forEach(len => {
+  const r=mm/2, headR=mm*1.05;
+  FASTENER_PARTS.push(fastenerPart('csk-screw-m'+mm+'-'+len,'Countersunk machine screw M'+mm+' × '+len+' mm','M'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r,seg:24},
+    {type:'cone',base:[0,0,len/2],axis:'+z',length:mm*.55,r0:headR,r1:r,seg:32}
+  ]));
+}));
+/* Wood screws: five nominal diameters and four lengths. */
+[3,4,5,6,8].forEach(mm => [20,30,40,50].forEach(len => {
+  const r=mm/2;
+  FASTENER_PARTS.push(fastenerPart('wood-screw-'+mm+'-'+len,'Countersunk wood screw '+mm+' × '+len+' mm',mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len*.88,r,seg:20},
+    {type:'cone',base:[0,0,-len/2+len*.88],axis:'+z',length:len*.12,r0:r,r1:.15,seg:20},
+    {type:'cone',base:[0,0,len/2],axis:'+z',length:mm*.6,r0:mm*1.05,r1:r,seg:24}
+  ],'head and tapered point represented; wood thread profile omitted'));
+}));
+/* Threaded rod cut lengths. */
+[4,6,8,10].forEach(mm => [50,100,150].forEach(len => FASTENER_PARTS.push(
+  fastenerPart('threaded-rod-m'+mm+'-'+len,'Threaded rod M'+mm+' × '+len+' mm','M'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r:mm/2,seg:24}
+  ],'thread profile omitted; nominal diameter envelope')
+)));
+/* Dowel and locating pins. */
+[4,6,8,10].forEach(mm => [16,25,40].forEach(len => FASTENER_PARTS.push(
+  fastenerPart('dowel-pin-'+mm+'-'+len,'Hardened dowel pin Ø'+mm+' × '+len+' mm','Ø'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r:mm/2,seg:24}
+  ])
+)));
+/* Blind rivets with broad, large-flange and countersunk heads. */
+[3.2,4,4.8,6.4].forEach(mm => [8,12,16].forEach(len => {
+  const head=mm*1.7;
+  FASTENER_PARTS.push(fastenerPart('blind-rivet-'+String(mm).replace('.','p')+'-'+len,'Blind pop rivet Ø'+mm+' × '+len+' mm','Ø'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r:mm/2,seg:20},
+    {type:'cylinder',base:[0,0,len/2],axis:'+z',length:1.5,r:head/2,seg:28},
+    {type:'cylinder',base:[0,0,len/2+1.5],axis:'+z',length:len*.45,r:.7,seg:16}
+  ],'rivet mandrel and head simplified'));
+}));
+/* Expansion anchors and sleeve anchors. */
+[6,8,10,12,16].forEach(mm => [40,60].forEach(len => FASTENER_PARTS.push(
+  fastenerPart('sleeve-anchor-'+mm+'-'+len,'Sleeve expansion anchor M'+mm+' × '+len+' mm','M'+mm+' × '+len+' mm',[
+    {type:'cylinder',base:[0,0,-len/2],axis:'+z',length:len,r:mm*.48,seg:28},
+    {type:'cylinder',base:[0,0,len/2],axis:'+z',length:4,r:mm*.9,seg:28},
+    {type:'cone',base:[0,0,-len/2],axis:'+z',length:7,r0:mm*.55,r1:mm*.25,seg:24}
+  ],'sleeve anchor envelope; expansion slots and threads omitted')
+)));
+/* External and internal retaining ring envelopes. */
+[10,15,20,25].forEach(mm => ['external','internal'].forEach(kind => {
+  const r=mm/2;
+  FASTENER_PARTS.push(fastenerPart(kind+'-retaining-ring-'+mm,kind==='external'?'External retaining ring Ø'+mm:'Internal retaining ring Ø'+mm,'Nominal Ø'+mm,[
+    {type:'tube',base:[0,0,-1],axis:'+z',length:2,ro:kind==='external'?r+1.5:r,ri:kind==='external'?r-1:r+1.5,seg:48},
+    {type:'cylinder',base:[-r*.85,-r*.65,-1],axis:'+z',length:2,r:1.2,seg:16},
+    {type:'cylinder',base:[r*.85,-r*.65,-1],axis:'+z',length:2,r:1.2,seg:16}
+  ],'ring and plier-lug envelope; split geometry simplified'));
+}));
+/* Precision sleeve spacers. */
+[6,8,10,12].forEach(mm => [10,20].forEach(len => FASTENER_PARTS.push(
+  fastenerPart('sleeve-spacer-'+mm+'-'+len,'Precision sleeve spacer Ø'+(mm+6)+' × Ø'+mm+' × '+len+' mm','Ø'+(mm+6)+' × Ø'+mm+' × '+len+' mm',[
+    {type:'tube',base:[0,0,-len/2],axis:'+z',length:len,ro:(mm+6)/2,ri:mm/2,seg:40}
+  ])
+)));
+PART_CATALOGUE.push(...FASTENER_PARTS);
+
+
 
 function openPartCatalogue() {
   let pane = $('#partCatalogue');
