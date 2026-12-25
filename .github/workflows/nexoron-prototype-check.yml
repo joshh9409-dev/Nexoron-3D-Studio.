@@ -1,0 +1,21 @@
+name: Nexoron prototype checks
+
+on:
+  push:
+    branches:
+      - nexoron/component-editor-mvp
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  instance-transform-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tests/run.js
