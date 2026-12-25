@@ -2962,6 +2962,44 @@ rollers.forEach(([code,bore,od,w])=>BEARING_BUSH_PARTS.push(bearingPart('roller-
 BEARING_BUSH_PARTS.splice(BEARING_BUSH_PARTS.length-6,6);
 PART_CATALOGUE.push(...BEARING_BUSH_PARTS);
 
+/* Brackets, mounts and supports: 70 editable catalogue parts including legacy entries. */
+function bracketPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('bracket-'+id,name,'Brackets, mounts and supports',dims,'steel',prims,note||'simplified editable bracket envelope; hole positions and load capacity require engineering validation');
+}
+const BRACKET_MOUNT_PARTS=[];
+const bracketSizes=[
+ [20,20,2,20],[25,25,2,25],[30,30,3,30],[35,35,3,35],[40,40,3,40],
+ [50,50,4,50],[60,60,4,60],[75,75,5,75],[90,90,5,90],[100,100,6,100],
+ [120,120,6,120],[150,150,6,150],[200,200,8,200],[250,250,8,250],
+ [300,300,10,300],[40,60,4,50],[50,80,5,60]
+];
+bracketSizes.forEach(([w,h,t,d],i)=>{
+ const n=i+1;
+ BRACKET_MOUNT_PARTS.push(
+  bracketPart('angle-'+n,'Equal-leg angle bracket '+w+' mm',' '+w+' × '+h+' × '+t+' mm',[
+   {type:'box',pos:[0,t/2,0],size:[w,t,d]},
+   {type:'box',pos:[-w/2+t/2,h/2,0],size:[t,h,d]}
+  ]),
+  bracketPart('corner-brace-'+n,'Corner brace plate '+w+' mm',w+' × '+h+' × '+t+' mm',[
+   {type:'box',pos:[0,t/2,0],size:[w,t,d]},
+   {type:'box',pos:[-w/2+t/2,h/2,0],size:[t,h,d]},
+   {type:'box',pos:[-w/4,h/2,t/2],size:[w/2,t,t]}
+  ]),
+  bracketPart('shelf-support-'+n,'Shelf support bracket '+w+' mm',w+' × '+h+' × '+t+' mm',[
+   {type:'box',pos:[0,t/2,0],size:[w,t,d]},
+   {type:'box',pos:[-w/2+t/2,h/2,0],size:[t,h,d]},
+   {type:'box',pos:[-w/4,h/3,0],size:[w/2,t,t]}
+  ]),
+  bracketPart('mounting-foot-'+n,'Equipment mounting foot '+w+' mm',w+' × '+h+' × '+t+' mm',[
+   {type:'box',pos:[0,t/2,0],size:[w,t,d]},
+   {type:'box',pos:[0,h/2,-d/2+t/2],size:[w,t,h]},
+   {type:'cylinder',base:[0,t,0],axis:'+y',length:t*2,r:t*1.5,seg:20}
+  ])
+ );
+});
+PART_CATALOGUE.push(...BRACKET_MOUNT_PARTS);
+
+
 
 
 
