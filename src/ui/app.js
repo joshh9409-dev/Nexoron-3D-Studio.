@@ -3530,6 +3530,24 @@ householdFamilies.forEach(([kind,label,w,h,d,shape])=>{
   HOUSEHOLD_COMPONENT_PARTS.push(householdPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
  }
 });
+
+const householdExtras=[
+ ['cabinet-knob','Cabinet knob',32,32,28],
+ ['furniture-cross-dowel','Furniture cross dowel',25,12,12],
+ ['table-apron','Table apron rail',500,80,22],
+ ['bed-rail-connector','Bed rail connector',65,35,45],
+ ['sofa-foot','Sofa foot',55,55,90],
+ ['picture-hook','Picture hanging hook',35,20,30],
+ ['coat-peg','Coat peg',45,30,65],
+ ['shelf-pin','Shelf support pin',6,6,18],
+ ['door-bumper','Door bumper',22,22,15],
+ ['furniture-corner-block','Furniture corner block',55,55,35]
+];
+householdExtras.forEach(([id,name,w,h,d])=>{
+ const prims=[{type:'box',min:[-w/2,-h/2,-d/2],max:[w/2,h/2,d/2]}];
+ HOUSEHOLD_COMPONENT_PARTS.push(householdPart(id,name,w+' × '+h+' × '+d+' mm',prims));
+});
+
 PART_CATALOGUE.push(...HOUSEHOLD_COMPONENT_PARTS);
 
 
