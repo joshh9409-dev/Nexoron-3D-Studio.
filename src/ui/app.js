@@ -3139,6 +3139,57 @@ sensorSizes.forEach((d,i)=>{
 });
 PART_CATALOGUE.push(...SENSOR_MEASUREMENT_PARTS);
 
+/* Connectors and cable fittings: 108 new models plus 2 existing connector entries = 110. */
+function connectorPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('connector-'+id,name,'Connectors and cable fittings',dims,'printed',prims,note||'simplified editable connector shell; pin geometry, current rating, sealing and mating compatibility require datasheet verification');
+}
+const CONNECTOR_CABLE_PARTS=[];
+const connectorFamilies=[
+ ['usb-a','USB Type-A connector',12,5,18],
+ ['usb-c','USB Type-C connector',9,3,14],
+ ['micro-usb','Micro-USB connector',7,3,12],
+ ['hdmi','HDMI connector',14,5,20],
+ ['displayport','DisplayPort connector',16,6,22],
+ ['rj45','RJ45 Ethernet plug',12,8,22],
+ ['rj11','RJ11 telephone plug',10,6,18],
+ ['dc-barrel','DC barrel power plug',8,8,24],
+ ['xlr','XLR audio connector',24,24,55],
+ ['din-5','5-pin DIN connector',13,13,35],
+ ['m12','M12 circular connector',12,12,32],
+ ['m8','M8 circular connector',8,8,28]
+];
+connectorFamilies.forEach(([kind,label,w,h,l])=>{
+ for(let variant=1;variant<=9;variant++){
+  const scale=0.75+variant*.07, W=w*scale,H=h*scale,L=l*scale;
+  const prims=[
+   {type:'box',min:[-W/2,-H/2,-L/2],max:[W/2,H/2,L*.22]},
+   {type:'box',min:[-W*.38,-H*.38,L*.18],max:[W*.38,H*.38,L*.52]},
+   {type:'cylinder',base:[0,0,L*.48],axis:'+z',length:L*.18,r:Math.min(W,H)*.32,seg:20}
+  ];
+  if(kind==='xlr'||kind==='din-5'||kind==='m12'||kind==='m8') prims.push({type:'tube',base:[0,0,-L*.48],axis:'+z',length:L*.28,outer:Math.min(W,H)*.48,inner:Math.min(W,H)*.28,seg:24});
+  CONNECTOR_CABLE_PARTS.push(connectorPart(kind+'-variant-'+variant,label+' connector variant '+variant,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(L)+' mm',prims));
+ }
+});
+const cableFittings=[
+ ['pg7',12,20],['pg9',16,22],['pg11',20,25],['pg13-5',21,27],['pg16',22,30],
+ ['pg21',28,34],['pg29',37,40],['m12-gland',12,24],['m16-gland',16,27],
+ ['m20-gland',20,30],['m25-gland',25,34],['m32-gland',32,38],
+ ['m40-gland',40,42],['m50-gland',50,48],['m63-gland',63,55],
+ ['strain-relief-6',6,25],['strain-relief-8',8,28],['strain-relief-10',10,32],
+ ['strain-relief-12',12,36],['strain-relief-16',16,40],['strain-relief-20',20,45],
+ ['cable-cleat-8',8,24],['cable-cleat-12',12,30],['cable-cleat-20',20,38]
+];
+cableFittings.forEach(([kind,d,l])=>{
+ const r=d/2;
+ CONNECTOR_CABLE_PARTS.push(connectorPart('fitting-'+kind,kind.replace(/-/g,' ')+' cable fitting','Ø'+d+' × '+l+' mm',[
+  {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:r*1.65,inner:r,seg:28},
+  {type:'cylinder',base:[0,0,-l*.28],axis:'+z',length:l*.18,r:r*1.9,seg:28},
+  {type:'cylinder',base:[0,0,l*.25],axis:'+z',length:l*.16,r:r*1.35,seg:28}
+ ]));
+});
+PART_CATALOGUE.push(...CONNECTOR_CABLE_PARTS);
+
+
 
 
 
