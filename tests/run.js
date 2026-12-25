@@ -78,6 +78,12 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     ok(result.instanceTransforms[ids[1]+'#1']);eq(result.connectionConstraints.length,1);
     eq(result.connectionConstraints[0].a,ids[1]);eq(result.connectionConstraints[0].b,ids[2]);
   });
+  await t('assembly saves carry sequential versions without mutating earlier records', () => {
+    const A=CAD.assemblyLibrary;
+    const first=A.create({name:'Gearbox',parts:[{id:'case',instances:[{qtyIdx:1}]}]},{name:'Gearbox',version:1});
+    const second=A.create({name:'Gearbox',parts:[{id:'case',instances:[{qtyIdx:1}]},{id:'lid',instances:[{qtyIdx:1}]}]},{name:'Gearbox',version:2,parentId:first.id});
+    eq(first.version,1);eq(second.version,2);eq(second.parentId,first.id);eq(first.spec.parts.length,1);eq(second.spec.parts.length,2);
+  });
   await t('imported assembly receives a shared identity for group operations', () => {
     const A=CAD.assemblyLibrary;
     const base={parts:[],groups:[],materials:{},params:{}};
