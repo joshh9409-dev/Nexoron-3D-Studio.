@@ -1,6 +1,6 @@
 name: Nexoron prototype checks
 # Exercises the current instance-aware assembly solver and geometry contact tests.
-# Triggered after the latest solver parser fix.
+# Re-runs the complete suite after solver position handling was corrected.
 
 on:
   push:
