@@ -12,6 +12,32 @@ const near = (a, b, tol, m) => { if (Math.abs(a - b) > tol) throw new Error((m |
 const ev = (s, sc) => CAD.expr.ev(s, sc || {});
 const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = CAD.interference(M).filter(h => !h.coarse || h.severe), fl = CAD.jointFill(M); return { man, it, fl, bad: fl.filter(r => r.ratio < .999) }; };
 (async () => {
+  console.log('edition capabilities');
+  await t('development build keeps every feature enabled', () => {
+    const source = fs.readFileSync(path.join(root, 'src/core/edition.js'), 'utf8');
+    const sandbox = { CAD: {}, NEXORON_EDITION: 'development' }; sandbox.window = sandbox;
+    vm.runInNewContext(source, sandbox);
+    ok(sandbox.CAD.editions.isDevelopment);
+    for (const key of ['coreEditor','starterParts','fullPartsLibrary','photoPartGeneration','advancedPartCreation','advancedAssemblyTools','advancedExport','templatesAndBatch']) ok(sandbox.CAD.editions.has(key), key);
+  });
+  await t('Basic exposes a small starter catalogue and gates Pro tools', () => {
+    const source = fs.readFileSync(path.join(root, 'src/core/edition.js'), 'utf8');
+    const sandbox = { CAD: {}, NEXORON_EDITION: 'basic' }; sandbox.window = sandbox;
+    vm.runInNewContext(source, sandbox);
+    const E = sandbox.CAD.editions;
+    ok(E.has('coreEditor') && E.has('starterParts'));
+    ok(!E.has('fullPartsLibrary') && !E.has('photoPartGeneration'));
+    eq(E.visibleParts([{id:'bar-magnet'},{id:'hex-bolt'},{id:'ball-bearing'}]).length,2);
+    ok(!E.canUsePart('ball-bearing'));
+  });
+  await t('Pro and unknown edition values resolve safely', () => {
+    const source = fs.readFileSync(path.join(root, 'src/core/edition.js'), 'utf8');
+    const pro = { CAD: {}, NEXORON_EDITION: 'pro' }; pro.window = pro; vm.runInNewContext(source, pro);
+    ok(pro.CAD.editions.has('fullPartsLibrary') && pro.CAD.editions.has('photoPartGeneration'));
+    const unknown = { CAD: {}, NEXORON_EDITION: 'unexpected' }; unknown.window = unknown; vm.runInNewContext(source, unknown);
+    ok(unknown.CAD.editions.isDevelopment);
+  });
+
 
   console.log('per-instance transforms');
   await t('stable instance keys and safe transform normalization', () => {
