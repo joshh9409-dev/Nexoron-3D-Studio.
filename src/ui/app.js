@@ -3408,6 +3408,71 @@ mobileFamilies.forEach(([kind,label,w,h,d,shape])=>{
 });
 PART_CATALOGUE.push(...MOBILE_COMPONENT_PARTS);
 
+/* Automotive components: 100 simplified editable component envelopes. */
+function automotivePart(id,name,dims,prims,note) {
+ return catalogueMeshPart('auto-'+id,name,'Automotive components',dims,'printed',prims,note||'simplified editable automotive envelope; not a road-approved, safety-critical or vehicle-specific replacement part');
+}
+const AUTOMOTIVE_COMPONENT_PARTS=[];
+const automotiveFamilies=[
+ ['wheel-rim','Road wheel rim',430,430,180,'wheel'],
+ ['brake-disc','Brake disc',280,280,25,'disc'],
+ ['brake-caliper','Brake caliper housing',150,90,65,'housing'],
+ ['suspension-spring','Suspension coil spring',150,150,240,'spring'],
+ ['shock-absorber','Shock absorber envelope',65,65,320,'shaft'],
+ ['air-filter','Air filter housing',220,160,100,'housing'],
+ ['oil-filter','Oil filter canister',80,80,110,'can'],
+ ['radiator','Radiator core assembly',600,400,32,'radiator'],
+ ['headlamp','Headlamp housing',300,160,130,'lamp'],
+ ['tail-lamp','Rear lamp housing',220,100,85,'lamp'],
+ ['mirror-housing','Door mirror housing',180,130,110,'housing'],
+ ['wiper-blade','Wiper blade assembly',550,28,18,'blade'],
+ ['alternator','Alternator envelope',160,160,180,'motor'],
+ ['starter-motor','Starter motor envelope',120,120,220,'motor'],
+ ['engine-cover','Engine cover panel',420,300,65,'panel'],
+ ['intake-manifold','Intake manifold envelope',300,220,150,'manifold'],
+ ['fuel-pump-module','Fuel pump module envelope',120,120,260,'module'],
+ ['exhaust-muffler','Exhaust muffler envelope',420,180,160,'can'],
+ ['catalytic-canister','Catalytic converter envelope',300,150,140,'can'],
+ ['battery-case','Automotive battery case',280,175,190,'battery']
+];
+automotiveFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=5;v++){
+  const scale=.78+v*.11,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[];
+  if(shape==='wheel'||shape==='disc'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.49,seg:40});
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer:Math.min(W,H)*.49,inner:Math.min(W,H)*(shape==='wheel'?.31:.12),seg:40});
+   if(shape==='wheel')prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:4,r:Math.min(W,H)*.17,seg:32});
+  } else if(shape==='spring'){
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer:Math.min(W,H)*.48,inner:Math.min(W,H)*.34,seg:32});
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:5,r:Math.min(W,H)*.48,seg:32});
+   prims.push({type:'cylinder',base:[0,0,D/2-5],axis:'+z',length:5,r:Math.min(W,H)*.48,seg:32});
+  } else if(shape==='shaft'||shape==='motor'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.42,seg:32});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:Math.max(5,D*.12),r:Math.min(W,H)*.2,seg:24});
+  } else if(shape==='can'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.48,seg:32});
+  } else if(shape==='radiator'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   for(let k=0;k<7;k++)prims.push({type:'box',min:[-W*.45+k*W*.15,-H*.46,D/2],max:[-W*.42+k*W*.15,H*.46,D/2+2]});
+  } else if(shape==='lamp'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.43,-H*.4,D/2],max:[W*.43,H*.4,D/2+2]});
+  } else if(shape==='blade'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.42,-H*.18,D/2],max:[W*.42,H*.18,D/2+2]});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='housing'||shape==='module'||shape==='manifold'||shape==='panel'){
+    prims.push({type:'box',min:[-W*.32,-H*.32,D/2],max:[W*.32,H*.32,D/2+Math.max(3,D*.08)]});
+   }
+  }
+  AUTOMOTIVE_COMPONENT_PARTS.push(automotivePart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...AUTOMOTIVE_COMPONENT_PARTS);
+
+
 
 
 
