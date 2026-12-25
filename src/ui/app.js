@@ -589,7 +589,8 @@ function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if 
 function renderAnnotations() {
   const layer = $('#annotationLayer'); if (!layer) return;
   S.annotations = CAD.annotations.normalize(S.annotations || []);
-  layer.innerHTML = S.annotations.map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
+  layer.innerHTML = '<svg class="nxMaterialArrows" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none">'+S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null).map(n=>'<defs></defs><line x1="'+n.x+'" y1="'+n.y+'" x2="'+n.x2+'" y2="'+n.y2+'" stroke="#e0a52b" stroke-width=".45" vector-effect="non-scaling-stroke" marker-end="url(#nxArrowHead)"/>').join('')+'<defs><marker id="nxArrowHead" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 z" fill="#e0a52b"/></marker></defs></svg>'+S.annotations.filter(n=>n.type!=='material'||n.x2==null||n.y2==null).map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('')+S.annotations.filter(n=>n.type==='material'&&n.x2!=null&&n.y2!=null).map(n=>'<div class="nxCaption nxMaterialLabel" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
+  layer.querySelectorAll('.nxMaterialLabel').forEach(el=>{el.style.position='absolute';el.style.transform='translate(-50%,-50%)';el.style.pointerEvents='auto';el.title='Tap then drag to change the arrow endpoint';el.addEventListener('click',e=>{if(e.target.closest('[data-note-delete]'))return;e.stopPropagation();startMaterialArrow(el.dataset.noteId);});});
   layer.querySelectorAll('[data-note-delete]').forEach(b => b.onclick = e => {
     e.stopPropagation(); S.annotations = CAD.annotations.remove(S.annotations, b.dataset.noteDelete);
     renderAnnotations(); persistActive();
@@ -2369,6 +2370,45 @@ function openDimensionDrawing() {
   panel.querySelector('#nxDimPrint').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Allow pop-ups to print the drawing');w.document.write('<!doctype html><html><head><title>Dimension sheet</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}*{box-sizing:border-box}</style></head><body>'+svg+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();};
 }
 
+
+/* ---------------- material callout picker and arrows ---------------- */
+const NX_MATERIALS = {
+  'Metals':['Aluminium','Mild steel','Stainless steel 304','Stainless steel 316','Carbon steel','Tool steel','Titanium','Copper','Brass','Bronze','Cast iron','Galvanised steel','Zinc','Nickel','Tin'],
+  'Plastics':['ABS','PLA','PETG','Polycarbonate (PC)','Nylon (PA)','Acetal (POM)','HDPE','LDPE','PVC','Acrylic (PMMA)','Polypropylene (PP)','PEEK','PTFE','UHMWPE','Fibreglass (GFRP)','Carbon-fibre composite'],
+  'Rubber & elastomers':['Natural rubber','EPDM','Nitrile (NBR)','Silicone rubber','Neoprene','Polyurethane (PU)','Viton / FKM','Butyl rubber','SBR'],
+  'Wood & composites':['Plywood','MDF','Birch plywood','Oak','Beech','Pine','Hardwood','Softwood','MDF laminate','HPL laminate'],
+  'Other':['Glass','Ceramic','Concrete','Foam','Leather','Cork','Adhesive','Paint / coating']
+};
+let nxMaterialDrag=null;
+function ensureMaterialPicker(){
+  if(document.getElementById('nxMaterialPicker'))return;
+  const style=document.createElement('style');style.textContent='#nxMaterialPicker{position:absolute;z-index:40;left:12px;top:12px;width:min(280px,calc(100% - 24px));background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxMaterialPicker select{width:100%;max-height:38px;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}#nxMaterialPicker .nxMatHint{font-size:11px;color:#b7c4d5;margin:7px 0 2px}.nxCaption.nxMaterialLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#17283b;color:#fff;border:1px solid #e0a52b;border-radius:7px;padding:6px 9px;box-shadow:0 2px 8px #0005;white-space:nowrap;z-index:3;touch-action:none}.nxCaption.nxMaterialLabel button{margin-left:8px}#nxMaterialPicker button{margin-top:7px;width:100%}';
+  document.head.appendChild(style);
+  const panel=document.createElement('div');panel.id='nxMaterialPicker';panel.innerHTML='<b>Material callouts</b><select id="nxMaterialSelect" size="1"><option value="">Choose a material…</option></select><div class="nxMatHint">Choose a material, then tap the drawing to place its label. Tap the label and drag to draw its arrow.</div><button type="button" class="btn sm" id="nxMaterialClose">Close</button>';
+  const wrap=document.getElementById('vpwrap');wrap.appendChild(panel);
+  const select=panel.querySelector('select');
+  Object.entries(NX_MATERIALS).forEach(([group,items])=>{const opt=document.createElement('optgroup');opt.label=group;items.forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;opt.appendChild(o);});select.appendChild(opt);});
+  select.onchange=()=>{if(!select.value)return;nxMaterialDrag=select.value;select.value='';panel.querySelector('.nxMatHint').textContent='Tap the drawing where the material label should sit.';};
+  panel.querySelector('#nxMaterialClose').onclick=()=>panel.remove();
+  const toggle=document.createElement('button');toggle.type='button';toggle.id='nxMaterialToggle';toggle.className='btn sm';toggle.textContent='＋ Material callout';toggle.style.cssText='position:absolute;z-index:35;left:12px;top:12px';toggle.onclick=()=>{ensureMaterialPicker();const p=document.getElementById('nxMaterialPicker');if(p)p.style.display=p.style.display==='none'?'block':'none';};wrap.appendChild(toggle);
+  panel.style.top='54px';
+  const layer=document.getElementById('annotationLayer');
+  layer.style.pointerEvents='auto';
+  layer.addEventListener('pointerup',e=>{
+    if(!nxMaterialDrag)return;
+    const r=layer.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+    const n=CAD.annotations.create(nxMaterialDrag,x,y,uid());if(n){n.type='material';S.annotations.push(n);renderAnnotations();persistActive();toast(nxMaterialDrag+' callout placed. Tap it and drag to add an arrow.');}
+    nxMaterialDrag=null;
+  });
+}
+function startMaterialArrow(id){
+  const n=S.annotations.find(x=>x.id===id);if(!n)return;
+  const layer=document.getElementById('annotationLayer');toast('Drag your finger to the feature and release to finish the arrow');
+  const move=e=>{const r=layer.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;n.x2=Math.max(0,Math.min(100,x));n.y2=Math.max(0,Math.min(100,y));};
+  const up=e=>{move(e);layer.removeEventListener('pointerup',up);layer.removeEventListener('pointermove',move);renderAnnotations();persistActive();};
+  layer.addEventListener('pointermove',move);layer.addEventListener('pointerup',up,{once:true});
+}
+
 /* ---------------- UI wiring ---------------- */
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
 $$('#views button[data-v]').forEach(b => b.onclick = () => viewTo(b.dataset.v)); $('#bFit').onclick = () => fitView(); $('#exs').oninput = e => { S.exF = +e.target.value; applyTransforms(); };
@@ -2377,6 +2417,7 @@ $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
 const dimBtn=document.createElement('button'); dimBtn.type='button'; dimBtn.id='bDimDrawing'; dimBtn.className='btn sm'; dimBtn.textContent='Dimension drawing'; dimBtn.title='Generate an automatic dimension sheet for the current assembly'; $('#bMeas').insertAdjacentElement('afterend',dimBtn); dimBtn.onclick=openDimensionDrawing;
+ensureMaterialPicker();
 $('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Dot-to-dot measure and model calibration';
 $('#bNote').onclick = () => { S.noteMode = true; toast('Tap the model to place a caption box'); };
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
