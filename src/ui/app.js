@@ -627,8 +627,9 @@ function applyDotCalibration(measuredMm, enteredMm) {
   const overrides = Object.assign({}, S.ov);
   Object.keys(overrides).forEach(k => { if (typeof overrides[k] === 'number') overrides[k] *= factor; });
   pushHist();
+  const oldTransforms = S.instanceTransforms, oldConstraints = S.connectionConstraints;
   S.instanceTransforms = transforms; S.connectionConstraints = constraints;
-  if (!loadSpec(scaled, overrides, true)) return toast('Calibration could not be applied. The original model is unchanged.');
+  if (!loadSpec(scaled, overrides, true)) { S.instanceTransforms = oldTransforms; S.connectionConstraints = oldConstraints; return toast('Calibration could not be applied. The original model is unchanged.'); }
   setSpecText(); persistActive(); clearMeasure(); viewNow('iso');
   toast('Model calibrated ×' + factor.toFixed(4) + '. Dimensions have been rescaled.');
 }
@@ -2349,7 +2350,7 @@ $('#cmode').onchange = e => { S.mode = e.target.value; updateVisuals(); };
 $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
-$('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Measure';
+$('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Dot-to-dot measure and model calibration';
 $('#bNote').onclick = () => { S.noteMode = true; toast('Tap the model to place a caption box'); };
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
 $('#bBom').onclick = () => { setTab('lists'); renderLists(); }; $('#bExp').onclick = () => setTab('export'); $('#tq').oninput = e => { S.q = e.target.value; buildTree(); }; $('#bShowAll').onclick = showAll;
