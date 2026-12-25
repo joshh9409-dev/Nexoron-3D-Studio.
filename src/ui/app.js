@@ -2478,12 +2478,64 @@ const PART_CATALOGUE = [
   { id:'ball-bearing', name:'Radial ball bearing', category:'Bearings', dims:'Ø30 × Ø10 × 9 mm', drawing:'<circle cx="60" cy="40" r="34"/><circle cx="60" cy="40" r="12"/><circle cx="60" cy="40" r="23" fill="none" stroke-dasharray="3 4"/>', make:() => ({id:'bearing_radial_'+Date.now().toString(36),name:'Radial ball bearing',group:'hardware',material:'steel',kind:'mesh',spec:'Ø30 × Ø10 × 9 mm · simplified race geometry',prims:[{type:'tube',base:[0,0,-4.5],axis:'+z',length:9,ro:15,ri:12,seg:48},{type:'tube',base:[0,0,-4.5],axis:'+z',length:9,ro:7.5,ri:5,seg:48}],instances:[{pos:[0,0,0]}]})},
   { id:'angle-bracket', name:'L angle bracket', category:'Brackets', dims:'40 × 40 × 3 mm', drawing:'<path d="M30 15h18v38h48v18H30z"/><circle cx="39" cy="34" r="4"/><circle cx="78" cy="62" r="4"/>', make:() => ({id:'bracket_angle_'+Date.now().toString(36),name:'L angle bracket',group:'hardware',material:'steel',kind:'mesh',spec:'40 × 40 × 3 mm · simplified bracket',prims:[{type:'box',min:[-20,-1.5,-20],max:[20,1.5,20]},{type:'box',min:[-20,-20,-1.5],max:[20,20,1.5]}],instances:[{pos:[0,0,0]}]})}
 ];
+/* Expanded Full Edition catalogue. Geometry is native, editable Three.js mesh geometry in mm. */
+function catalogueMeshPart(id,name,category,dims,material,prims,note) {
+  return { id,name,category,dims,drawing:'<rect x="20" y="18" width="80" height="44" rx="7"/><path d="M28 40h64" stroke-width="2"/>',
+    make:() => ({ id:'catalogue_'+id+'_'+Date.now().toString(36), name, group:'hardware', material, kind:'mesh',
+      spec:dims+' · '+(note||'simplified parametric catalogue geometry; verify before manufacture'),
+      prims:JSON.parse(JSON.stringify(prims)), instances:[{pos:[0,0,0]}] }) };
+}
+const EXTRA_PARTS = [
+  catalogueMeshPart('wire-1c','Insulated wire, straight','Electrical','Ø4 × 100 mm','rubber',[{type:'cylinder',base:[0,0,-50],axis:'+z',length:100,r:2,seg:16}]),
+  catalogueMeshPart('cable-2c','Two-core cable','Electrical','8 × 4 × 100 mm','rubber',[{type:'box',min:[-4,-2,-50],max:[4,2,50]},{type:'cylinder',base:[-1.5,0,-50],axis:'+z',length:100,r:.8,seg:12},{type:'cylinder',base:[1.5,0,-50],axis:'+z',length:100,r:.8,seg:12}]),
+  catalogueMeshPart('terminal-block','2-way terminal block','Electrical','18 × 14 × 10 mm','printed',[{type:'box',min:[-9,-7,-5],max:[9,7,5]},{type:'cylinder',base:[-4,0,5],axis:'+z',length:2,r:2,seg:16},{type:'cylinder',base:[4,0,5],axis:'+z',length:2,r:2,seg:16}]),
+  catalogueMeshPart('toggle-switch','Toggle switch','Electrical','12 × 12 × 28 mm','steel',[{type:'box',min:[-6,-6,-6],max:[6,6,6]},{type:'cylinder',base:[0,0,6],axis:'+z',length:16,r:2,seg:16},{type:'sphere',center:[0,0,22],r:3,seg:20}]),
+  catalogueMeshPart('push-button','Panel push button','Electrical','Ø16 × 22 mm','steel',[{type:'cylinder',base:[0,0,-11],axis:'+z',length:22,r:8,seg:32},{type:'cylinder',base:[0,0,11],axis:'+z',length:3,r:6,seg:32}]),
+  catalogueMeshPart('led-5mm','5 mm LED','Lighting','Ø5 × 8 mm','ledG',[{type:'cylinder',base:[0,0,-8],axis:'+z',length:6,r:2.5,seg:24},{type:'sphere',center:[0,0,0],r:2.5,seg:24}]),
+  catalogueMeshPart('bulb-a60','A60 light bulb','Lighting','Ø60 × 105 mm','glass',[{type:'sphere',center:[0,0,24],r:30,seg:32},{type:'cylinder',base:[0,0,-16],axis:'+z',length:18,r:12,seg:32},{type:'cylinder',base:[0,0,-22],axis:'+z',length:6,r:10,seg:32}]),
+  catalogueMeshPart('led-strip','LED strip segment','Lighting','10 × 2 × 100 mm','pcb',[{type:'box',min:[-5,-1,-50],max:[5,1,50]},{type:'box',min:[-2,-1.5,-42],max:[2,1.5,-38]},{type:'box',min:[-2,-1.5,-12],max:[2,1.5,-8]},{type:'box',min:[-2,-1.5,18],max:[2,1.5,22]}]),
+  catalogueMeshPart('lamp-holder','Lamp holder body','Lighting','Ø28 × 35 mm','plastic',[{type:'cylinder',base:[0,0,-17.5],axis:'+z',length:35,r:14,seg:32},{type:'cylinder',base:[0,0,17.5],axis:'+z',length:5,r:9,seg:32}]),
+  catalogueMeshPart('microphone-capsule','Microphone capsule','Audio','Ø20 × 35 mm','steel',[{type:'cylinder',base:[0,0,-17.5],axis:'+z',length:35,r:10,seg:32},{type:'sphere',center:[0,0,17.5],r:10,seg:24}]),
+  catalogueMeshPart('mic-body','Handheld microphone body','Audio','Ø32 × 180 mm','steel',[{type:'cylinder',base:[0,0,-90],axis:'+z',length:150,r:16,seg:32},{type:'tube',base:[0,0,60],axis:'+z',length:30,ro:16,ri:13,seg:32}]),
+  catalogueMeshPart('speaker-driver','Speaker driver','Audio','Ø100 × 35 mm','steel',[{type:'tube',base:[0,0,-17.5],axis:'+z',length:35,ro:50,ri:42,seg:48},{type:'cone',base:[0,0,-10],axis:'+z',length:25,r0:42,r1:7,seg:48},{type:'cylinder',base:[0,0,15],axis:'+z',length:5,r:7,seg:24}]),
+  catalogueMeshPart('tweeter','Tweeter driver','Audio','Ø40 × 18 mm','steel',[{type:'cylinder',base:[0,0,-9],axis:'+z',length:18,r:20,seg:40},{type:'sphere',center:[0,0,7],r:9,seg:24}]),
+  catalogueMeshPart('speaker-enclosure','Speaker enclosure block','Audio','120 × 80 × 180 mm','printed',[{type:'box',min:[-60,-40,-90],max:[60,40,90]}],'solid outer envelope only; internal cavity not modelled'),
+  catalogueMeshPart('block-magnet','Block magnet','Magnets','30 × 15 × 8 mm','steel',[{type:'box',min:[-15,-7.5,-4],max:[15,7.5,4]}]),
+  catalogueMeshPart('pot-magnet','Countersunk pot magnet','Magnets','Ø25 × 8 mm','steel',[{type:'cylinder',base:[0,0,-4],axis:'+z',length:8,r:12.5,seg:40},{type:'cone',base:[0,0,4],axis:'+z',length:2,r0:5,r1:2,seg:24}]),
+  catalogueMeshPart('battery-aa','AA battery','Power','Ø14.5 × 50.5 mm','steel',[{type:'cylinder',base:[0,0,-25.25],axis:'+z',length:50.5,r:7.25,seg:32},{type:'cylinder',base:[0,0,25.25],axis:'+z',length:1,r:2.5,seg:24}]),
+  catalogueMeshPart('battery-18650','18650 cell','Power','Ø18 × 65 mm','steel',[{type:'cylinder',base:[0,0,-32.5],axis:'+z',length:65,r:9,seg:32},{type:'cylinder',base:[0,0,32.5],axis:'+z',length:1,r:3,seg:20}]),
+  catalogueMeshPart('battery-holder-2','2-cell battery holder','Power','34 × 20 × 55 mm','plastic',[{type:'box',min:[-17,-10,-27.5],max:[17,10,27.5]},{type:'cylinder',base:[-8,0,-22],axis:'+z',length:44,r:6.5,seg:24},{type:'cylinder',base:[8,0,-22],axis:'+z',length:44,r:6.5,seg:24}]),
+  catalogueMeshPart('pcb-small','Small circuit board','Electronics','50 × 30 × 1.6 mm','pcb',[{type:'box',min:[-25,-15,-.8],max:[25,15,.8]},{type:'cylinder',base:[-21,-11,.8],axis:'+z',length:1,r:1.5},{type:'cylinder',base:[21,-11,.8],axis:'+z',length:1,r:1.5},{type:'cylinder',base:[-21,11,.8],axis:'+z',length:1,r:1.5},{type:'cylinder',base:[21,11,.8],axis:'+z',length:1,r:1.5}]),
+  catalogueMeshPart('usb-c-port','USB-C receptacle envelope','Electronics','9 × 7 × 3 mm','steel',[{type:'box',min:[-4.5,-3.5,-1.5],max:[4.5,3.5,1.5]}]),
+  catalogueMeshPart('flange-flat','Flat pipe flange','Flanges','Ø100 × Ø25 × 10 mm','steel',[{type:'tube',base:[0,0,-5],axis:'+z',length:10,ro:50,ri:12.5,seg:64},{type:'cylinder',base:[-35,-35,-5],axis:'+z',length:10,r:4,seg:20},{type:'cylinder',base:[35,-35,-5],axis:'+z',length:10,r:4,seg:20},{type:'cylinder',base:[-35,35,-5],axis:'+z',length:10,r:4,seg:20},{type:'cylinder',base:[35,35,-5],axis:'+z',length:10,r:4,seg:20}]),
+  catalogueMeshPart('flange-slip-on','Slip-on flange','Flanges','Ø90 × Ø32 × 12 mm','steel',[{type:'tube',base:[0,0,-6],axis:'+z',length:12,ro:45,ri:16,seg:56},{type:'tube',base:[0,0,6],axis:'+z',length:20,ro:16,ri:13,seg:40}]),
+  catalogueMeshPart('pipe-coupler','Straight pipe coupler','Plumbing','Ø32 × 45 mm','steel',[{type:'tube',base:[0,0,-22.5],axis:'+z',length:45,ro:16,ri:13,seg:40}]),
+  catalogueMeshPart('pipe-elbow','90 degree pipe elbow envelope','Plumbing','Ø32 mm bore','steel',[{type:'cylinder',base:[0,0,-16],axis:'+z',length:32,r:16,seg:32},{type:'cylinder',base:[0,0,0],axis:'+x',length:32,r:16,seg:32}],'two intersecting cylindrical envelopes; not a swept pressure fitting'),
+  catalogueMeshPart('o-ring','O-ring seal','Seals','Ø30 × 3 mm section','rubber',[{type:'tube',base:[0,0,-1.5],axis:'+z',length:3,ro:15,ri:12,seg:64}]),
+  catalogueMeshPart('flat-gasket','Flat ring gasket','Seals','Ø60 × Ø30 × 2 mm','rubber',[{type:'tube',base:[0,0,-1],axis:'+z',length:2,ro:30,ri:15,seg:64}]),
+  catalogueMeshPart('shaft-seal','Radial shaft seal envelope','Seals','Ø40 × Ø20 × 7 mm','rubber',[{type:'tube',base:[0,0,-3.5],axis:'+z',length:7,ro:20,ri:10,seg:56},{type:'tube',base:[0,0,-2],axis:'+z',length:4,ro:17,ri:15,seg:56}]),
+  catalogueMeshPart('circlip','External circlip','Fasteners','Ø20 mm nominal','steel',[{type:'tube',base:[0,0,-1],axis:'+z',length:2,ro:10,ri:8.5,seg:48}],'closed ring envelope; split gap not modelled'),
+  catalogueMeshPart('socket-screw','Socket head cap screw','Fasteners','M6 × 30 mm','steel',[{type:'cylinder',base:[0,0,-15],axis:'+z',length:30,r:3,seg:24},{type:'cylinder',base:[0,0,15],axis:'+z',length:6,r:5,seg:32}]),
+  catalogueMeshPart('stud','Threadless stud envelope','Fasteners','M10 × 40 mm','steel',[{type:'cylinder',base:[0,0,-20],axis:'+z',length:40,r:5,seg:24}],'thread profile omitted'),
+  catalogueMeshPart('spring','Compression spring envelope','Mechanical','Ø20 × 35 mm','steel',[{type:'tube',base:[0,0,-17.5],axis:'+z',length:35,ro:10,ri:8,seg:40}],'plain cylindrical envelope; coil wire not modelled'),
+  catalogueMeshPart('shaft','Round shaft','Mechanical','Ø12 × 100 mm','steel',[{type:'cylinder',base:[0,0,-50],axis:'+z',length:100,r:6,seg:32}]),
+  catalogueMeshPart('pulley','Single groove pulley envelope','Mechanical','Ø50 × 12 mm','steel',[{type:'cylinder',base:[0,0,-6],axis:'+z',length:12,r:25,seg:48},{type:'tube',base:[0,0,-6],axis:'+z',length:12,ro:8,ri:4,seg:32}]),
+  catalogueMeshPart('spacer','Round spacer sleeve','Mechanical','Ø16 × Ø8 × 10 mm','steel',[{type:'tube',base:[0,0,-5],axis:'+z',length:10,ro:8,ri:4,seg:40}]),
+  catalogueMeshPart('hinge-barrel','Hinge barrel','Hardware','Ø10 × 30 mm','steel',[{type:'tube',base:[0,0,-15],axis:'+z',length:30,ro:5,ri:2,seg:32}]),
+  catalogueMeshPart('rubber-foot','Rubber equipment foot','Hardware','Ø25 × 12 mm','rubber',[{type:'cylinder',base:[0,0,-6],axis:'+z',length:12,r:12.5,seg:32},{type:'cylinder',base:[0,0,6],axis:'+z',length:2,r:5,seg:24}]),
+  catalogueMeshPart('mounting-plate','Mounting plate with envelope holes','Brackets','80 × 50 × 4 mm','steel',[{type:'box',min:[-40,-25,-2],max:[40,25,2]},{type:'cylinder',base:[-30,-15,-2],axis:'+z',length:4,r:3.5},{type:'cylinder',base:[30,-15,-2],axis:'+z',length:4,r:3.5},{type:'cylinder',base:[-30,15,-2],axis:'+z',length:4,r:3.5},{type:'cylinder',base:[30,15,-2],axis:'+z',length:4,r:3.5}],'hole cylinders are separate visual markers, not cut through the plate'),
+  catalogueMeshPart('u-bracket','U mounting bracket envelope','Brackets','40 × 30 × 25 mm','steel',[{type:'box',min:[-20,-2,-12.5],max:[20,2,12.5]},{type:'box',min:[-20,-15,-2],max:[-16,15,2]},{type:'box',min:[16,-15,-2],max:[20,15,2]}])
+];
+PART_CATALOGUE.push(...EXTRA_PARTS);
+
 function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
-    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><button type="button" class="pcPhotoCta" id="pcAssemblyLibrary">My Assemblies</button><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><button type="button" class="pcPhotoCta" id="pcAssemblyLibrary">My Assemblies</button><div class="pcCategories" id="pcCategories"></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
+    const categoryNames = ['All', ...new Set(PART_CATALOGUE.map(p => p.category))];
+    pane.querySelector('#pcCategories').innerHTML = categoryNames.map((name,i) => '<button '+(i===0?'class="active" ':'')+'data-pcat="'+esc(name)+'">'+esc(name)+'</button>').join('');
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
     pane.querySelector('#pcPrivateLibrary').onclick = openPartLibrary;
     pane.querySelector('#pcAssemblyLibrary').onclick = openAssemblyLibrary;
@@ -2491,7 +2543,9 @@ function openPartCatalogue() {
     pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
     pane.querySelector('#pcOpenPhotoPanel').onclick = () => { if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature'); openPartPhotoPanel(); };
   }
-  drawCatalogue('Magnets'); pane.classList.add('open');
+  const firstCategory = $('#partCatalogue [data-pcat]:not([data-pcat=All])')?.dataset.pcat || 'All';
+  $('#partCatalogue [data-pcat]').forEach(b => b.classList.toggle('active', b.dataset.pcat === firstCategory));
+  drawCatalogue(firstCategory); pane.classList.add('open');
 }
 function openUpgradePanel() {
   let panel = $('#nexoronUpgrade');
