@@ -42,8 +42,8 @@ api.importInto=function(base,record){
       if(typeof x==='string'&&['a','b','partId','def','cutId','addId','sourcePartId','targetPartId'].includes(k)&&partMap[x])x=partMap[x];
       else if(typeof x==='string'&&k==='material'&&materialMap[x])x=materialMap[x];
       else if(typeof x==='string'&&['grp','group'].includes(k)&&groupMap[x])x=groupMap[x];
-      else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
-      else if(typeof x==='string'&&/[+*/() -]/.test(x)){x=x.replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t);}
+      else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
+      else if(typeof x==='string'&&(Object.prototype.hasOwnProperty.call(paramMap,x)||/[+*/()-]/.test(x))){x=x.replace(/\b[A-Za-z_][A-Za-z0-9_]*\b/g,t=>paramMap[t]||t);}
       else if(k==='id'&&typeof x==='string'&&String(v.type||'').length&&String(v.id).startsWith('conn-'))x='conn-'+suffix+'-'+x.slice(5);
       o[k]=remap(x,k);
     });return o;
@@ -53,7 +53,7 @@ api.importInto=function(base,record){
   out.groups=Array.isArray(out.groups)?out.groups:[];
   (src.groups||[]).forEach(g=>out.groups.push(remap(g)));
   out.materials=Object.assign({},out.materials||{});Object.keys(src.materials||{}).forEach(k=>{out.materials[materialMap[k]]=clone(src.materials[k]);});
-  out.params=Object.assign({},out.params||{});Object.keys(src.params||{}).forEach(k=>{out.params[paramMap[k]]=typeof src.params[k]==='string'?src.params[k].replace(/\\b[A-Za-z_][A-Za-z0-9_]*\\b/g,t=>paramMap[t]||t):clone(src.params[k]);});
+  out.params=Object.assign({},out.params||{});Object.keys(src.params||{}).forEach(k=>{out.params[paramMap[k]]=typeof src.params[k]==='string'?src.params[k].replace(/\b[A-Za-z_][A-Za-z0-9_]*\b/g,t=>paramMap[t]||t):clone(src.params[k]);});
   const importedTransforms={};
   Object.keys(record.instanceTransforms||{}).forEach(key=>{const m=/^(.+)#(\d+)$/.exec(key);if(m&&partMap[m[1]])importedTransforms[partMap[m[1]]+'#'+m[2]]=clone(record.instanceTransforms[key]);});
   const transforms=Object.assign({},CAD.instanceTransforms?CAD.instanceTransforms.normalize(base.instanceTransforms||{}):base.instanceTransforms||{},importedTransforms);
