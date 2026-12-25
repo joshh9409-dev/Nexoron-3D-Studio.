@@ -2342,6 +2342,33 @@ function bindFeedbackCard() {
 }
 
 
+
+/* ---------------- automatic dimension drawing ---------------- */
+function openDimensionDrawing() {
+  if (!S.R.length) return toast('Add parts to the project before generating a drawing');
+  const visible = S.R.filter(R => R.mesh && R.mesh.visible);
+  if (!visible.length) return toast('Show at least one component before generating dimensions');
+  const bounds = visible.map(R => {
+    const b = new T.Box3().setFromObject(R.mesh), z = b.getSize(V(0,0,0)), c = b.getCenter(V(0,0,0));
+    return { name: R.def.name || R.def.id || 'Component', x:z.x, y:z.y, z:z.z, cx:c.x, cy:c.y, cz:c.z };
+  });
+  const overall = visible.reduce((b,R) => b.union(new T.Box3().setFromObject(R.mesh)), new T.Box3());
+  const size = overall.getSize(V(0,0,0));
+  const fmt = n => (Math.round(n*100)/100).toLocaleString(undefined,{maximumFractionDigits:2});
+  const escText = v => String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rows = bounds.map((p,i)=>'<tr><td>'+(i+1)+'</td><td>'+escText(p.name)+'</td><td>'+fmt(p.x)+'</td><td>'+fmt(p.y)+'</td><td>'+fmt(p.z)+'</td></tr>').join('');
+  const title = escText(S.M && S.M.meta && S.M.meta.name || 'Untitled project');
+  const rect = (x,y,w,h,label,sub) => '<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="5" fill="#f7f9fc" stroke="#52647a" stroke-width="1.5"/><text x="'+(x+w/2)+'" y="'+(y+h/2-2)+'" text-anchor="middle" font-size="13" fill="#243247">'+label+'</text><text x="'+(x+w/2)+'" y="'+(y+h/2+17)+'" text-anchor="middle" font-size="11" fill="#52647a">'+sub+'</text></g>';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="650" viewBox="0 0 1100 650"><rect width="1100" height="650" fill="white"/><text x="48" y="48" font-size="25" font-weight="700" fill="#172338">'+title+' | DIMENSION SHEET</text><text x="48" y="76" font-size="12" fill="#64748b">Generated from visible component geometry · units: mm · axis-aligned bounding dimensions</text><line x1="48" y1="95" x2="1052" y2="95" stroke="#ccd5df"/><text x="48" y="132" font-size="16" font-weight="700" fill="#172338">OVERALL ENVELOPE</text>'+rect(48,155,300,150,'TOP VIEW','X '+fmt(size.x)+' × Y '+fmt(size.y)+' mm')+rect(400,155,300,150,'FRONT VIEW','X '+fmt(size.x)+' × Z '+fmt(size.z)+' mm')+rect(752,155,300,150,'SIDE VIEW','Y '+fmt(size.y)+' × Z '+fmt(size.z)+' mm')+'<text x="48" y="350" font-size="16" font-weight="700" fill="#172338">COMPONENT DIMENSIONS</text><text x="48" y="374" font-size="11" fill="#64748b">Bounding-box size for each visible component, in world X, Y and Z directions.</text><foreignObject x="48" y="392" width="1004" height="220"><div xmlns="http://www.w3.org/1999/xhtml" style="font:12px Arial;color:#172338"><table style="border-collapse:collapse;width:100%"><thead><tr style="background:#edf2f7"><th style="padding:8px;text-align:left">#</th><th style="padding:8px;text-align:left">Component</th><th style="padding:8px">X (mm)</th><th style="padding:8px">Y (mm)</th><th style="padding:8px">Z (mm)</th></tr></thead><tbody>'+rows+'</tbody></table></div></foreignObject><text x="48" y="632" font-size="10" fill="#9a3412">Preliminary CAD dimensions only. Verify critical sizes, hole centres, tolerances and manufacturing datums before fabrication.</text></svg>';
+  let panel=document.getElementById('nxDimensionSheet');
+  if(!panel){panel=document.createElement('div');panel.id='nxDimensionSheet';panel.style.cssText='position:fixed;inset:0;z-index:10020;background:rgba(5,12,24,.82);display:none;overflow:auto;padding:18px;';document.body.appendChild(panel);}
+  panel.innerHTML='<div style="max-width:1120px;margin:2vh auto;background:#fff;color:#172338;border-radius:14px;padding:16px;box-shadow:0 18px 60px #0008"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b style="font-size:18px">Automatic dimension drawing</b><span style="flex:1"></span><button type="button" class="btn" id="nxDimSvg">Download SVG</button><button type="button" class="btn pri" id="nxDimPrint">Print / Save PDF</button><button type="button" class="btn" id="nxDimClose">Close</button></div><div style="overflow:auto;border:1px solid #dbe3ec">'+svg+'</div><p style="font-size:12px;color:#64748b">This first version generates overall envelope views and per-component bounding dimensions. It does not infer hole centres, thread callouts, tolerances or hidden internal features.</p></div>';
+  panel.style.display='block';
+  panel.querySelector('#nxDimClose').onclick=()=>panel.style.display='none';
+  panel.querySelector('#nxDimSvg').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));a.download='nexoron-dimension-sheet.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+  panel.querySelector('#nxDimPrint').onclick=()=>{const w=window.open('','_blank');if(!w)return toast('Allow pop-ups to print the drawing');w.document.write('<!doctype html><html><head><title>Dimension sheet</title><style>@page{size:A4 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}*{box-sizing:border-box}</style></head><body>'+svg+'<script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();};
+}
+
 /* ---------------- UI wiring ---------------- */
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2600); }
 $$('#views button[data-v]').forEach(b => b.onclick = () => viewTo(b.dataset.v)); $('#bFit').onclick = () => fitView(); $('#exs').oninput = e => { S.exF = +e.target.value; applyTransforms(); };
@@ -2349,6 +2376,7 @@ $('#cmode').onchange = e => { S.mode = e.target.value; updateVisuals(); };
 $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
+const dimBtn=document.createElement('button'); dimBtn.type='button'; dimBtn.id='bDimDrawing'; dimBtn.className='btn sm'; dimBtn.textContent='Dimension drawing'; dimBtn.title='Generate an automatic dimension sheet for the current assembly'; $('#bMeas').insertAdjacentElement('afterend',dimBtn); dimBtn.onclick=openDimensionDrawing;
 $('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Dot-to-dot measure and model calibration';
 $('#bNote').onclick = () => { S.noteMode = true; toast('Tap the model to place a caption box'); };
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
