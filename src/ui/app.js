@@ -502,8 +502,8 @@ cv.addEventListener('pointermove',e=>{
   if(touchPoints.size<2||!touchGesture)return;
   const p=touchPair(),g=touchGesture,dx=p.x-g.x,dy=p.y-g.y,scale=Math.max(.001,p.dist/(g.dist||1)),turn=p.angle-g.angle;
   if(g.target){
-    const base=g.rotation,deg=turn*180/Math.PI;
-    S.instanceTransforms=CAD.instanceTransforms.set(S.instanceTransforms,g.target.instanceKey,'rotation',[base[0],base[1],base[2]+deg]);
+    const current=(S.instanceTransforms[g.target.instanceKey]?.rotation||[0,0,0]).slice(),deg=turn*180/Math.PI;
+    S.instanceTransforms=CAD.instanceTransforms.set(S.instanceTransforms,g.target.instanceKey,'rotation',[current[0]+dy*.55,current[1]+dx*.55,current[2]+deg]);
     applyTransforms();
   } else {
     const right=V(1,0,0).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion);
