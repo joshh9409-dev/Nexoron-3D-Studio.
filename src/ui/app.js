@@ -2434,6 +2434,16 @@ function openUpgradePanel() {
     document.body.appendChild(panel);
     panel.querySelectorAll('.nxUpgradeClose,.nxUpgradeCloseAction').forEach(b => b.onclick = () => panel.classList.remove('open'));
     panel.addEventListener('click', e => { if (e.target === panel) panel.classList.remove('open'); });
+    panel.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { panel.classList.remove('open'); $('#pcUpgradePro')?.focus(); }
+      if (e.key === 'Tab') {
+        const controls = [...panel.querySelectorAll('button:not([disabled])')];
+        if (!controls.length) return;
+        const first = controls[0], last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
   }
   panel.classList.add('open');
   panel.querySelector('.nxUpgradeClose').focus();
