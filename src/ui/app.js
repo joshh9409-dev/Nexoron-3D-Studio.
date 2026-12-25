@@ -2426,6 +2426,8 @@ function drawCatalogue(category) {
   const grid = $('#partCatalogue .pcGrid'); if (!grid) return;
   const editions = CAD.editions;
   const visible = editions ? editions.visibleParts(PART_CATALOGUE) : PART_CATALOGUE;
+  const availableCategories = new Set(visible.map(p => p.category));
+  $('#partCatalogue [data-pcat]').forEach(button => { button.hidden = button.dataset.pcat !== 'All' && !availableCategories.has(button.dataset.pcat); });
   grid.innerHTML = visible.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
   grid.querySelectorAll('[data-part-id]').forEach(b => b.onclick = () => addCataloguePart(b.dataset.partId));
   const proOnly = editions && !editions.has('fullPartsLibrary');
