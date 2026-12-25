@@ -483,6 +483,50 @@ cv.addEventListener('pointermove', e => {
   else hideTip();
 });
 cv.addEventListener('pointerleave', () => { hideTip(); hovJoint = null; if (S.hov) { S.hov = null; updateVisuals(); } });
+
+/* Two-finger touch gestures: empty canvas pans/rotates/zooms the camera; selected part twists in place. */
+const touchPoints = new Map(); let touchGesture = null;
+function touchPair() { const a=[...touchPoints.values()]; if(a.length<2)return null; return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,dist:Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),angle:Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)}; }
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch')return;
+  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touchPoints.size===2){
+    const p=touchPair(); touchGesture={...p, target: S.sel.size===1?[...S.sel][0]:null, rotation: S.sel.size===1?(S.instanceTransforms[[...S.sel][0].instanceKey]?.rotation||[0,0,0]).slice():null};
+    controls.enabled=false; e.preventDefault(); e.stopImmediatePropagation();
+  }
+},true);
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='touch'||!touchPoints.has(e.pointerId))return;
+  touchPoints.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(touchPoints.size<2||!touchGesture)return;
+  const p=touchPair(),g=touchGesture,dx=p.x-g.x,dy=p.y-g.y,scale=Math.max(.001,p.dist/(g.dist||1)),turn=p.angle-g.angle;
+  if(g.target){
+    const base=g.rotation,deg=turn*180/Math.PI;
+    S.instanceTransforms=CAD.instanceTransforms.set(S.instanceTransforms,g.target.instanceKey,'rotation',[base[0],base[1],base[2]+deg]);
+    applyTransforms();
+  } else {
+    const right=V(1,0,0).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion);
+    const panScale=Math.max(camera.position.distanceTo(controls.target),1)*.0018;
+    const shift=right.multiplyScalar(-dx*panScale).add(up.multiplyScalar(dy*panScale));
+    camera.position.add(shift); controls.target.add(shift);
+    const offset=camera.position.clone().sub(controls.target).applyAxisAngle(camera.getWorldDirection(V(0,0,0)), -turn);
+    offset.multiplyScalar(1/scale); camera.position.copy(controls.target).add(offset); camera.lookAt(controls.target);
+    controls.update();
+  }
+  touchGesture={...p,target:g.target,rotation:g.rotation}; S.need=true;
+  e.preventDefault(); e.stopImmediatePropagation();
+},true);
+function endTouchGesture(e){
+  if(e.pointerType!=='touch')return;
+  touchPoints.delete(e.pointerId);
+  if(touchGesture && touchPoints.size<2){
+    if(touchGesture.target){pushHist();persistActive();renderInspect();}
+    touchGesture=null;controls.enabled=true;S.need=true;
+  }
+}
+cv.addEventListener('pointerup',endTouchGesture,true);
+cv.addEventListener('pointercancel',endTouchGesture,true);
+
 function hideTip() { $('#tip').style.display = 'none'; }
 function clearTarget(skipSel) {
   if (!S.target) return;
@@ -2296,8 +2340,8 @@ async function mobileRenderRoute(route) {
   if (route === 'shop') {
     mobileShowEditor();
     if (!S.docId && Object.keys(S.docs || {}).length) openDoc(Object.keys(S.docs)[0]);
-    setTab('lists');
     mobileSetActive('shop');
+    openPartCatalogue();
     return;
   }
   document.body.classList.add('mobile-home-open');
@@ -2350,12 +2394,50 @@ function startDesignFromScan(scan) {
   mobileShowEditor();
   toast('Scan views added — confirm dimensions before making the CAD draft');
 }
+
+/* ---------------- touch-first parts catalogue ---------------- */
+const PART_CATALOGUE = [
+  { id:'bar-magnet', name:'Bar magnet', category:'Magnets', dims:'40 × 10 × 5 mm', drawing:'<rect x="15" y="27" width="90" height="26" rx="5"/><path d="M60 27v26" stroke="#fff" stroke-width="2"/><text x="32" y="44">N</text><text x="82" y="44">S</text>', make:() => ({ id:'magnet_bar_'+Date.now().toString(36), name:'Bar magnet', group:'hardware', material:'steel', kind:'mesh', spec:'40 × 10 × 5 mm · catalogue part', prims:[{type:'box',min:[-20,-5,-2.5],max:[0,5,2.5]},{type:'box',min:[0,-5,-2.5],max:[20,5,2.5]}], instances:[{pos:[0,0,0]}] }) },
+  { id:'disc-magnet', name:'Disc magnet', category:'Magnets', dims:'Ø20 × 5 mm', drawing:'<ellipse cx="60" cy="40" rx="34" ry="20"/><path d="M26 40v12c0 11 68 11 68 0V40" /><ellipse cx="60" cy="40" rx="34" ry="20"/>', make:() => ({ id:'magnet_disc_'+Date.now().toString(36), name:'Disc magnet', group:'hardware', material:'steel', kind:'mesh', spec:'Ø20 × 5 mm · catalogue part', prims:[{type:'cylinder',base:[0,0,-2.5],axis:'+z',length:5,r:10,seg:48}], instances:[{pos:[0,0,0]}] }) },
+  { id:'ring-magnet', name:'Ring magnet', category:'Magnets', dims:'Ø25 × Ø10 × 5 mm', drawing:'<ellipse cx="60" cy="40" rx="38" ry="24"/><ellipse cx="60" cy="40" rx="14" ry="9"/><path d="M22 40v12c0 13 76 13 76 0V40M46 40v12c0 5 28 5 28 0V40"/>', make:() => ({ id:'magnet_ring_'+Date.now().toString(36), name:'Ring magnet', group:'hardware', material:'steel', kind:'mesh', spec:'Ø25 × Ø10 × 5 mm · catalogue part', prims:[{type:'tube',base:[0,0,-2.5],axis:'+z',length:5,ro:12.5,ri:5,seg:48}], instances:[{pos:[0,0,0]}] }) },
+  { id:'horseshoe-magnet', name:'Horseshoe magnet', category:'Magnets', dims:'40 × 30 × 5 mm', drawing:'<path d="M28 55V35a32 24 0 0 1 64 0v20h-13V35a19 14 0 0 0-38 0v20z"/><path d="M28 55h13M79 55h13"/>', make:() => ({ id:'magnet_horseshoe_'+Date.now().toString(36), name:'Horseshoe magnet', group:'hardware', material:'steel', kind:'mesh', spec:'40 × 30 × 5 mm · simplified catalogue geometry', prims:[{type:'box',min:[-20,-15,-2.5],max:[-15,12,2.5]},{type:'box',min:[15,-15,-2.5],max:[20,12,2.5]},{type:'box',min:[-20,10,-2.5],max:[20,15,2.5]}], instances:[{pos:[0,0,0]}] }) }
+];
+function openPartCatalogue() {
+  let pane = $('#partCatalogue');
+  if (!pane) {
+    pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="All">All parts</button></div><div class="pcGrid"></div><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    document.body.appendChild(pane);
+    pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
+    pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
+  }
+  drawCatalogue('Magnets'); pane.classList.add('open');
+}
+function drawCatalogue(category) {
+  const grid = $('#partCatalogue .pcGrid'); if (!grid) return;
+  grid.innerHTML = PART_CATALOGUE.filter(p => category === 'All' || p.category === category).map(p => '<button class="pcPart" data-part-id="'+p.id+'"><svg viewBox="0 0 120 80" role="img" aria-label="'+p.name+' drawing">'+p.drawing+'</svg><b>'+esc(p.name)+'</b><span>'+esc(p.dims)+'</span><small>Tap to add 3D part →</small></button>').join('');
+  grid.querySelectorAll('[data-part-id]').forEach(b => b.onclick = () => addCataloguePart(b.dataset.partId));
+}
+function addCataloguePart(id) {
+  const item = PART_CATALOGUE.find(p => p.id === id); if (!item || !S.spec) return toast('Open a design first');
+  const part = item.make(), spec = JSON.parse(JSON.stringify(S.spec));
+  spec.groups = spec.groups || [];
+  if (!spec.groups.some(g => g.id === 'hardware')) spec.groups.push({id:'hardware',name:'Hardware',color:'#a9b4c0'});
+  spec.parts = spec.parts || []; spec.parts.push(part);
+  if (!loadSpec(spec, Object.assign({},S.ov), false)) return;
+  const added = S.R.filter(r => r.def.id === part.id);
+  if (added.length) setSel([added[0]]);
+  $('#partCatalogue').classList.remove('open'); mobileShowEditor();
+  toast(part.name+' added to your design');
+}
+
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-mobile-action]')?.dataset.mobileAction;
   if (action === 'start-capture') { if (CAD.mobileScan) CAD.mobileScan.open(); }
   else if (action === 'reference') { mobileShowEditor(); newDesign(); }
+  if (e.target.closest('[data-mobile-nav=shop]')) { openPartCatalogue(); }
   const docButton = e.target.closest('[data-open-doc]');
   if (docButton) { openDoc(docButton.dataset.openDoc); mobileShowEditor(); }
 });
