@@ -1169,8 +1169,8 @@ function findLikelyContacts() {
   out.innerHTML = '<div class="card"><b>' + candidates.length + ' mesh-surface candidate pair(s)</b> · showing up to 40, closest surface distance first. ' +
     'Triangle sampling' + (shown.some(p => p.approximate) ? ' is capped for large meshes.' : ' used all sampled triangles.') + '</div>' +
     '<div class="log">' + shown.map((p,i) => '<button type="button" class="btn sm" data-contact-index="' + i + '" style="display:block;width:100%;text-align:left;margin:4px 0">' +
-      esc(p.A.R.def.name) + ' ↔ ' + esc(p.B.R.def.name) + ' · ' + (p.minDistance <= 1e-5 ? 'surface touch/intersection' : p.minDistance.toFixed(2) + ' mm surface clearance') +
-      ' · ' + axes[p.axis] + ' bounds filter' + (p.approximate ? ' · sampled' : '') + '</button>').join('') + '</div>';
+      esc(p.A.R.def.name) + ' ↔ ' + esc(p.B.R.def.name) + ' · ' + (p.minDistance <= 1e-5 ? 'surface crossing/touch' : p.minDistance.toFixed(2) + ' mm surface clearance') +
+      ' · ' + p.samples + ' triangle pairs checked' + (p.approximate ? ' · mesh sample capped' : '') + '</button>').join('') + '</div>';
   out.querySelectorAll('[data-contact-index]').forEach(button => button.onclick = () => {
     const p = shown[Number(button.dataset.contactIndex)]; if (!p) return;
     const centre = p.A.centre.clone().add(p.B.centre).multiplyScalar(.5);
