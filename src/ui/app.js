@@ -2729,7 +2729,7 @@ partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClo
 document.body.appendChild(partPhotoPanel);
 partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');
 partPhotoPanel.querySelector('#pcPhotoFiles').onchange=e=>{
-  const incoming=[...(e.target.files||[])].filter(file=>/^image\\//.test(file.type));
+  const incoming=[...(e.target.files||[])].filter(file=>/^image\//.test(file.type));
   const current=S.partPhotoFiles||(S.partPhotoFiles=[]);
   const room=Math.max(0,6-current.length);
   if(incoming.length>room) toast('You can add up to six reference photos in total.');
