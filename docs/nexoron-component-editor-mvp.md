@@ -84,3 +84,9 @@ Use a separate per-instance transform map keyed by stable instance identity. Avo
 The Check/Inspector workflow can now turn a geometry candidate into an explicit reviewed connection record. Each record identifies two part types and a relationship type: fixed, hinge, slider or clearance. Records are normalized, deduplicated by part pair, persisted with the design, included in workspace exports and captured by undo/redo.
 
 These records represent user-reviewed design intent. They do not yet constrain transforms, solve motion, calculate hinge axes, or enforce clearances in the viewport. The next step is instance-aware connection anchors and a constraint solver that can apply those relationships without silently moving parts.
+
+### 7. Instance-aware connection anchors and first solver
+
+Confirmed contacts now retain the two physical instance keys, local anchor points on each part, and local direction vectors. The solver reapplies the authored transforms and iteratively corrects world-space anchor error, converting corrections into each part parent's local coordinates. Fixed and hinge records currently constrain anchor coincidence. Slider records constrain perpendicular anchor error while allowing travel along the saved axis. Clearance records remain non-binding.
+
+**Current solver boundary:** this first solver is positional. It does not yet align hinge axes angularly, enforce fixed relative orientation, calculate joint limits, or solve conflicting constraint loops robustly. A hinge's axis is stored as design intent but is not yet an enforced rotational degree of freedom. Constraints move parts when transforms are applied, so users should verify the resulting assembly before manufacturing. The solver reports residual anchor error internally; it does not certify mechanical fit.
