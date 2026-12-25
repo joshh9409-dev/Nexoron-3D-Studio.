@@ -301,7 +301,7 @@ function applyTransforms() {
   const tmp = new T.Matrix4(), ev = V(0, 0, 0);
   S.R.forEach(R => { ev.copy(R.ex).multiplyScalar(S.exF); if (R.anim < 1) { const e = 1 - Math.pow(1 - R.anim, 3), dir = R.ex.lengthSq() > 1 ? R.ex.clone().normalize() : V(0, 0, 1); ev.addScaledVector(dir, 300 * (1 - e)); }
     tmp.makeTranslation(ev.x, ev.y, ev.z).multiply(R.home); const adjusted = CAD.instanceTransforms.compose(tmp, S.instanceTransforms[R.instanceKey], T); R.mesh.matrix.copy(adjusted); R.line.matrix.copy(adjusted); R.mesh.matrixWorldNeedsUpdate = true; R.line.matrixWorldNeedsUpdate = true; });
-  root.updateMatrixWorld(true); S.need = true;
+  root.updateMatrixWorld(true); if (CAD.connectionSolver) CAD.connectionSolver.solve(S.connectionConstraints, S.R, T, 6); root.updateMatrixWorld(true); S.need = true;
 }
 function applyMotion() {
   Object.entries(S.M.kinematics).forEach(([k, kc]) => { const g = S.kin[k], v = S.mv[k] || 0, ax = V(...kc.axis).normalize();
@@ -781,9 +781,20 @@ function bindActs() {
       const t = S.target; if (!t) return;
       const aId = t.cutId || t.a, bId = t.addId || t.b, type = $('#connectionType') ? $('#connectionType').value : 'fixed';
       if (!aId || !bId || aId === bId) return toast('Select two different parts');
-      S.connectionConstraints = CAD.connectionConstraints.upsert(S.connectionConstraints, {
-        id:'conn-' + [aId,bId].sort().join('-'), a:aId, b:bId, type, label:t.label || '', status:'reviewed', createdAt:Date.now()
-      });
+      const ra=S.R.find(r=>r.instanceKey===t.aKey), rb=S.R.find(r=>r.instanceKey===t.bKey);
+      if(!ra||!rb)return toast('The selected physical instances are no longer available');
+      scene.updateMatrixWorld(true);
+      const centre=new T.Vector3(...(t.center||[0,0,0]));
+      const worldAxis=new T.Vector3(...(t.axis||[1,0,0])).normalize();
+      const localAxisA=worldAxis.clone().transformDirection(ra.mesh.matrixWorld.clone().invert());
+      const localAxisB=worldAxis.clone().transformDirection(rb.mesh.matrixWorld.clone().invert());
+      const record={
+        id:'conn-' + [ra.instanceKey,rb.instanceKey].sort().join('-'), a:aId, b:bId,
+        aKey:ra.instanceKey,bKey:rb.instanceKey,type,label:t.label||'',status:'reviewed',createdAt:Date.now(),
+        anchorA:ra.mesh.worldToLocal(centre.clone()).toArray(),anchorB:rb.mesh.worldToLocal(centre.clone()).toArray(),
+        axisA:localAxisA.toArray(),axisB:localAxisB.toArray()
+      };
+      S.connectionConstraints = CAD.connectionConstraints.upsert(S.connectionConstraints, record);
       pushHist(); persistActive(); renderInspect(); toast('Connection constraint saved');
     }
     else if (a === 'cleart') { clearTarget(); setSel([]); }
@@ -1190,8 +1201,8 @@ function findLikelyContacts() {
   out.querySelectorAll('[data-contact-index]').forEach(button => button.onclick = () => {
     const p = shown[Number(button.dataset.contactIndex)]; if (!p) return;
     const centre = p.A.centre.clone().add(p.B.centre).multiplyScalar(.5);
-    setTarget({ kind:'contact', a:p.A.R.def.id, b:p.B.R.def.id, aName:p.A.R.def.name, bName:p.B.R.def.name,
-      center:[centre.x,centre.y,centre.z], label:'mesh surface candidate · ' + p.minDistance.toFixed(2) + ' mm clearance' });
+    setTarget({ kind:'contact', a:p.A.R.def.id, b:p.B.R.def.id, aKey:p.A.R.instanceKey, bKey:p.B.R.instanceKey, aName:p.A.R.def.name, bName:p.B.R.def.name,
+      axis:[p.B.centre.x-p.A.centre.x,p.B.centre.y-p.A.centre.y,p.B.centre.z-p.A.centre.z], center:[centre.x,centre.y,centre.z], label:'mesh surface candidate · ' + p.minDistance.toFixed(2) + ' mm clearance' });
   });
 }
 function runChecks() {
