@@ -30,6 +30,16 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     eq(E.visibleParts([{id:'bar-magnet'},{id:'hex-bolt'},{id:'ball-bearing'}]).length,2);
     ok(!E.canUsePart('ball-bearing'));
   });
+  await t('Free demo keeps editor tools but gates dimensions, parts insertion, projects and exports', () => {
+    const source = fs.readFileSync(path.join(root, 'src/core/edition.js'), 'utf8');
+    const sandbox = { CAD: {}, NEXORON_EDITION: 'demo' }; sandbox.window = sandbox;
+    vm.runInNewContext(source, sandbox);
+    const E = sandbox.CAD.editions;
+    ok(E.isDemo && E.has('coreEditor'));
+    ok(!E.has('dimensionGenerator') && !E.canExport() && !E.canUsePart('hex-bolt'));
+    eq(E.maxProjects(), 1); eq(E.maxPhotoUploads(), 1);
+    eq(E.visibleParts([{id:'bearing'},{id:'bolt'}]).length, 2);
+  });
   await t('Pro and unknown edition values resolve safely', () => {
     const source = fs.readFileSync(path.join(root, 'src/core/edition.js'), 'utf8');
     const pro = { CAD: {}, NEXORON_EDITION: 'pro' }; pro.window = pro; vm.runInNewContext(source, pro);
