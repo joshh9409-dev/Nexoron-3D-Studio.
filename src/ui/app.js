@@ -1146,19 +1146,19 @@ function findLikelyContacts() {
     if (A.R === B.R) continue;
     const amin = [A.box.min.x,A.box.min.y,A.box.min.z], amax = [A.box.max.x,A.box.max.y,A.box.max.z];
     const bmin = [B.box.min.x,B.box.min.y,B.box.min.z], bmax = [B.box.max.x,B.box.max.y,B.box.max.z];
-    let broad = null;
-    for (let axis = 0; axis < 3; axis++) {
-      const other = [0,1,2].filter(k => k !== axis);
-      const overlap1 = Math.min(amax[other[0]],bmax[other[0]]) - Math.max(amin[other[0]],bmin[other[0]]);
-      const overlap2 = Math.min(amax[other[1]],bmax[other[1]]) - Math.max(amin[other[1]],bmin[other[1]]);
-      const gap = Math.max(bmin[axis] - amax[axis], amin[axis] - bmax[axis], 0);
-      if (overlap1 > 0 && overlap2 > 0 && gap <= tolerance && (!broad || gap < broad.gap))
-        broad = { axis, gap, overlap: overlap1 * overlap2 };
-    }
-    if (!broad) continue;
+    const gaps = [0,1,2].map(axis => Math.max(bmin[axis] - amax[axis], amin[axis] - bmax[axis], 0));
+    const boundsDistance = Math.hypot(gaps[0], gaps[1], gaps[2]);
+    if (boundsDistance > tolerance) continue;
+    const axis = gaps.indexOf(Math.max(...gaps));
+    const overlap = [0,1,2].filter(k => k !== axis).reduce((area,k) => {
+      const other = [0,1,2].filter(j => j !== k);
+      return area * Math.max(0, Math.min(amax[other[0]],bmax[other[0]]) - Math.max(amin[other[0]],bmin[other[0]])) *
+        Math.max(0, Math.min(amax[other[1]],bmax[other[1]]) - Math.max(amin[other[1]],bmin[other[1]]));
+    }, 1);
+    const broad = { axis, gap: boundsDistance, overlap };
     let surface = { minDistance: Infinity, nearSamples: 0, samples: 0, approximate: false };
     for (const ma of A.meshes) for (const mb of B.meshes) {
-      const result = CAD.meshContact.analyze(ma, mb, T, tolerance, { maxTriangles: 900 });
+      const result = CAD.meshContact.analyze(ma, mb, T, tolerance, { maxTriangles: 300 });
       surface.minDistance = Math.min(surface.minDistance, result.minDistance);
       surface.nearSamples += result.nearSamples || 0; surface.samples += result.samples || 0;
       surface.approximate = surface.approximate || !!result.approximate;
