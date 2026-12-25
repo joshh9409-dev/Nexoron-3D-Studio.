@@ -86,6 +86,23 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     ok(result.samples < result.trianglesA * result.trianglesB, 'BVH should avoid the full triangle-pair product');
     eq(result.method,'triangle-triangle closest distance');
   });
+  console.log('assembly connection constraints');
+  await t('normalizes reviewed connection records and edits type without duplicating pair', () => {
+    const C = CAD.connectionConstraints;
+    let rows = C.upsert([], { a:'leg', b:'rail', type:'hinge', createdAt:123, parameters:{angle:90, unsafe:'x'} });
+    eq(rows.length,1); eq(rows[0].status,'reviewed'); eq(rows[0].type,'hinge'); eq(rows[0].parameters.angle,90);
+    ok(!('unsafe' in rows[0].parameters), 'only supported numeric parameters survive');
+    rows = C.upsert(rows, { a:'rail', b:'leg', type:'slider', parameters:{min:0,max:40} });
+    eq(rows.length,1); eq(rows[0].type,'slider'); eq(rows[0].parameters.max,40);
+    eq(C.normalize(rows.concat([rows[0]])).length,1);
+    eq(C.remove(rows,rows[0].id).length,0);
+  });
+  await t('rejects invalid connection pairs and defaults unknown types safely', () => {
+    let threw=false; try { CAD.connectionConstraints.upsert([], {a:'same',b:'same'}); } catch(e) { threw=true; }
+    ok(threw, 'same-part connection must be rejected');
+    const row=CAD.connectionConstraints.normalize([{a:'a',b:'b',type:'wormhole'}])[0];
+    eq(row.type,'fixed');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
