@@ -2660,6 +2660,159 @@ FASTENER_SIZES.forEach(mm => [8,12,16].forEach(len => {
 )));
 PART_CATALOGUE.push(...FASTENER_PARTS);
 
+/* Electronics category expansion: 168 additional editable component models. */
+function electronicsPart(id,name,dims,prims,note) {
+  return catalogueMeshPart('electronics-'+id,name,'Electronics',dims,'pcb',prims,note||'simplified external component geometry; verify exact manufacturer footprint before PCB manufacture');
+}
+const ELECTRONIC_COMPONENTS=[];
+const axialSizes=[
+  {code:'0204',l:3.5,r:.9},{code:'0309',l:9,r:1.5},{code:'0411',l:11,r:2},
+  {code:'0613',l:13,r:3},{code:'0817',l:17,r:4},{code:'0922',l:22,r:4.5},
+  {code:'1130',l:30,r:5.5}
+];
+axialSizes.forEach((v,i)=>{
+  ELECTRONIC_COMPONENTS.push(electronicsPart('resistor-axial-'+v.code,'Axial resistor package '+v.code,v.l+' × Ø'+(v.r*2)+' mm',[
+    {type:'cylinder',base:[0,0,-v.l/2],axis:'+z',length:v.l,r:v.r,seg:24},
+    {type:'cylinder',base:[0,0,-v.l/2-5],axis:'+z',length:5,r:.3,seg:12},
+    {type:'cylinder',base:[0,0,v.l/2],axis:'+z',length:5,r:.3,seg:12}
+  ]));
+});
+const smdPackages=[
+  ['0201',.6,.3,.25],['0402',1,.5,.35],['0603',1.6,.8,.45],['0805',2,.1,.55],
+  ['1206',3.2,1.6,.6],['1210',3.2,2.5,.65],['1812',4.5,3.2,.7],
+  ['2010',5,2.5,.7],['2512',6.3,3.2,.8],['3216',3.2,1.6,.9],
+  ['3528',3.5,2.8,1],['6032',6,3.2,1],['7343',7.3,4.3,1.2],['1050',10,5,1.5]
+];
+smdPackages.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('smd-resistor-'+code,'SMD resistor package '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[-l/2+Math.min(.35,l/4),w/2,h/2]},
+  {type:'box',min:[l/2-Math.min(.35,l/4),-w/2,-h/2],max:[l/2,w/2,h/2]}
+])));
+const capacitorSizes=[
+  ['radial-3x5',3,5],['radial-4x7',4,7],['radial-5x7',5,7],['radial-6x11',6,11],
+  ['radial-8x12',8,12],['radial-10x16',10,16],['radial-12x20',12,20],
+  ['radial-16x25',16,25],['radial-18x31',18,31],['radial-22x35',22,35],
+  ['radial-25x40',25,40],['radial-30x45',30,45],['radial-35x50',35,50],['radial-40x55',40,55]
+];
+capacitorSizes.forEach(([code,d,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('electrolytic-cap-'+code,'Radial electrolytic capacitor Ø'+d+' × '+h+' mm','Ø'+d+' × '+h+' mm',[
+  {type:'cylinder',base:[0,0,-h/2],axis:'+z',length:h,r:d/2,seg:32},
+  {type:'cylinder',base:[0,0,h/2],axis:'+z',length:1.2,r:d*.18,seg:20}
+])));
+const ceramicSizes=[
+  ['C0G-0402',1,.5,.5],['X7R-0603',1.6,.8,.8],['X7R-0805',2,1.25,1],
+  ['X7R-1206',3.2,1.6,1.2],['X7R-1210',3.2,2.5,1.5],['X7R-1812',4.5,3.2,1.8],
+  ['disc-5mm',5,5,3],['disc-7mm',7,7,4],['disc-10mm',10,10,5],
+  ['disc-12mm',12,12,6],['disc-15mm',15,15,7],['disc-20mm',20,20,8],
+  ['safety-10mm',10,10,6],['safety-15mm',15,15,8]
+];
+ceramicSizes.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('ceramic-cap-'+code,'Ceramic capacitor '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'cylinder',base:[-l*.22,0,-h/2-2],axis:'+z',length:2,r:.25,seg:12},
+  {type:'cylinder',base:[l*.22,0,-h/2-2],axis:'+z',length:2,r:.25,seg:12}
+])));
+const inductors=[
+  ['radial-4x4',4,4,2],['radial-6x6',6,6,3],['radial-8x8',8,8,4],
+  ['radial-10x10',10,10,5],['radial-12x12',12,12,6],['radial-15x15',15,15,7],
+  ['shielded-4x4',4,4,2],['shielded-5x5',5,5,3],['shielded-6x6',6,6,3],
+  ['shielded-7x7',7,7,4],['shielded-8x8',8,8,4],['shielded-10x10',10,10,5],
+  ['toroid-12',12,12,5],['toroid-18',18,18,7]
+];
+inductors.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('inductor-'+code,'Power inductor '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'cylinder',base:[0,0,-h/2],axis:'+z',length:h,r:Math.min(l,w)*.28,seg:24}
+])));
+const diodes=[
+  ['LL4148',1.6,3.5],['1N4148',2.2,5],['1N4001',2.7,5],['1N4007',2.7,5],
+  ['1N5408',5.2,9],['FR107',2.7,5],['UF4007',2.7,5],['Schottky-SS14',2,4.5],
+  ['Schottky-SS34',3,5],['TVS-SMA',2.5,4.5],['TVS-SMB',3.5,5.5],['TVS-SMC',5,7],
+  ['Zener-DO35',2,4.5],['bridge-DB107',8,6]
+];
+diodes.forEach(([code,d,l])=>ELECTRONIC_COMPONENTS.push(electronicsPart('diode-'+code.toLowerCase(),'Diode '+code,'Ø'+d+' × '+l+' mm',[
+  {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:24},
+  {type:'cylinder',base:[0,0,l/2-1],axis:'+z',length:1,r:d*.55,seg:24}
+])));
+const transistorPackages=[
+  ['TO92',5,5,5],['TO126',7,10,3],['TO220',10,15,4],['TO247',16,20,5],
+  ['SOT23',3,1.3,1.1],['SOT223',6.5,3.5,1.8],['SOT89',4.5,2.5,1.5],
+  ['DPAK',6.5,6.5,2.3],['D2PAK',10,9,4],['DFN-8',3,3,.8],
+  ['QFN-16',4,4,.9],['QFN-32',5,5,1],['TSSOP-8',3,3,.9],['SOIC-16',10,4,1.5]
+];
+transistorPackages.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('transistor-package-'+code.toLowerCase(),'Transistor / semiconductor package '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'box',min:[-l*.35,-w/2-1,-h/2],max:[-l*.2,-w/2,h/2]},
+  {type:'box',min:[l*.2,-w/2-1,-h/2],max:[l*.35,-w/2,h/2]}
+])));
+const fuses=[
+  ['5x20-glass',5,20],['6x30-glass',6,30],['5x20-ceramic',5,20],['6x32-ceramic',6,32],
+  ['mini-blade',11,16],['standard-blade',19,19],['maxi-blade',29,34],
+  ['resettable-1812',3.2,4.5],['resettable-2920',5,7.4],['SMD-1206',3.2,1.6],
+  ['SMD-2410',6.1,2.5],['SMD-4512',11.5,3.2],['automotive-low-profile',11,15],['thermal-cutoff',4,15]
+];
+fuses.forEach(([code,d,l])=>ELECTRONIC_COMPONENTS.push(electronicsPart('fuse-'+code,'Fuse '+code,d+' × '+l+' mm',[
+  {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:l,r:d/2,seg:24},
+  {type:'cylinder',base:[0,0,-l/2],axis:'+z',length:1,r:d*.58,seg:24},
+  {type:'cylinder',base:[0,0,l/2-1],axis:'+z',length:1,r:d*.58,seg:24}
+])));
+const crystals=[
+  ['HC49-U',11.5,4.5,4],['HC49-S',11.5,4.5,3.5],['SMD-3225',3.2,2.5,1],
+  ['SMD-2520',2.5,2,0.8],['SMD-2016',2,1.6,.7],['SMD-1612',1.6,1.2,.6],
+  ['SMD-5032',5,3.2,1.2],['SMD-7050',7,5,1.5],['cylinder-2x6',2,6,2],
+  ['cylinder-3x8',3,8,3],['watch-1.5x5',1.5,5,1.5],['watch-2x6',2,6,2],
+  ['ceramic-resonator-3pin',7,3,2.5],['TCXO-7050',7,5,2]
+];
+crystals.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('crystal-'+code.toLowerCase(),'Crystal / resonator '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'cylinder',base:[-l*.25,0,-h/2-2],axis:'+z',length:2,r:.25,seg:12},
+  {type:'cylinder',base:[l*.25,0,-h/2-2],axis:'+z',length:2,r:.25,seg:12}
+])));
+const optos=[
+  ['DIP4',7,6,3],['DIP6',10,6,3],['DIP8',10,7,3],['SOP4',4,4,1.5],
+  ['SOIC4',5,4,1.5],['SOP6',6,4,1.5],['phototransistor-5mm',5,8,5],
+  ['photodiode-3mm',3,5,3],['IR-emitter-5mm',5,8,5],['IR-receiver-5mm',5,8,5],
+  ['slot-sensor',10,6,8],['reflective-sensor',7,6,4],['laser-diode-5mm',5,8,5],['ambient-light-3x3',3,3,1]
+];
+optos.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('opto-'+code.toLowerCase(),'Optoelectronic component '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'cylinder',base:[0,0,h/2],axis:'+z',length:1,r:Math.min(l,w)*.22,seg:20}
+])));
+const headers=[
+  ['1x2',2,2.54],['1x3',3,2.54],['1x4',4,2.54],['1x5',5,2.54],
+  ['1x6',6,2.54],['1x10',10,2.54],['1x12',12,2.54],['1x20',20,2.54],
+  ['2x2',4,2.54],['2x3',6,2.54],['2x4',8,2.54],['2x5',10,2.54],
+  ['2x8',16,2.54],['2x10',20,2.54]
+];
+headers.forEach(([code,pins,pitch])=>{
+  const rows=code.startsWith('2x')?2:1, cols=pins/rows, l=cols*pitch;
+  const prims=[{type:'box',min:[-l/2-1,-rows*pitch/2-1,-1],max:[l/2+1,rows*pitch/2+1,2]}];
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)prims.push({type:'cylinder',base:[(c-(cols-1)/2)*pitch,(r-(rows-1)/2)*pitch,2],axis:'+z',length:6,r:.5,seg:12});
+  ELECTRONIC_COMPONENTS.push(electronicsPart('pin-header-'+code,'Pin header '+code+' way, 2.54 mm pitch',l+' × '+(rows*pitch)+' mm',prims));
+});
+const terminalBlocks=[
+  ['2way-3p5',2,3.5],['3way-3p5',3,3.5],['4way-3p5',4,3.5],['5way-3p5',5,3.5],
+  ['2way-5p08',2,5.08],['3way-5p08',3,5.08],['4way-5p08',4,5.08],['5way-5p08',5,5.08],
+  ['6way-5p08',6,5.08],['8way-5p08',8,5.08],['10way-5p08',10,5.08],['12way-5p08',12,5.08],
+  ['2way-7p62',2,7.62],['4way-7p62',4,7.62]
+];
+terminalBlocks.forEach(([code,n,pitch])=>{
+  const l=n*pitch;
+  const prims=[{type:'box',min:[-l/2,-4,-4],max:[l/2,4,4]}];
+  for(let i=0;i<n;i++)prims.push({type:'cylinder',base:[(i-(n-1)/2)*pitch,0,4],axis:'+z',length:2,r:1.5,seg:16});
+  ELECTRONIC_COMPONENTS.push(electronicsPart('terminal-block-'+code,'PCB screw terminal block '+code,l+' × 8 × 8 mm',prims));
+});
+const switches=[
+  ['tact-6x6',6,6,5],['tact-12x12',12,12,7],['tact-4x4',4,4,3],
+  ['slide-8mm',8,3,4],['slide-12mm',12,4,5],['DIP-2way',14,7,5],
+  ['DIP-4way',28,7,5],['DIP-6way',42,7,5],['DIP-8way',56,7,5],
+  ['DIP-10way',70,7,5],['DIP-12way',84,7,5],['DIP-16way',112,7,5],
+  ['rotary-12mm',12,12,18],['encoder-12mm',12,12,20]
+];
+switches.forEach(([code,l,w,h])=>ELECTRONIC_COMPONENTS.push(electronicsPart('switch-'+code.toLowerCase(),'PCB switch '+code,l+' × '+w+' × '+h+' mm',[
+  {type:'box',min:[-l/2,-w/2,-h/2],max:[l/2,w/2,h/2]},
+  {type:'cylinder',base:[0,0,h/2],axis:'+z',length:Math.max(1,h*.45),r:Math.min(l,w)*.22,seg:20}
+])));
+PART_CATALOGUE.push(...ELECTRONIC_COMPONENTS);
+
+
 
 
 function openPartCatalogue() {
