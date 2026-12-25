@@ -1,0 +1,58 @@
+/* Reusable assembly records and safe ID remapping for Nexoron. */
+(function(root){
+'use strict';
+const CAD=root.CAD||(root.CAD={}), api=CAD.assemblyLibrary={};
+const KEY='nexoron.private-assemblies.v1';
+const clone=x=>JSON.parse(JSON.stringify(x));
+const uid=()=> 'asm_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,7);
+api.read=function(){
+  try{const rows=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(rows)?rows:[];}
+  catch(_){return [];}
+};
+api.write=function(rows){
+  if(!Array.isArray(rows))throw new Error('Assembly library must be a list');
+  localStorage.setItem(KEY,JSON.stringify(rows.slice(0,100)));
+  return true;
+};
+api.create=function(spec,opts){
+  if(!spec||typeof spec!=='object'||!Array.isArray(spec.parts)||!spec.parts.length)throw new Error('A non-empty design is required');
+  opts=opts||{};
+  const transforms=CAD.instanceTransforms?CAD.instanceTransforms.normalize(opts.instanceTransforms||{}):clone(opts.instanceTransforms||{});
+  const constraints=CAD.connectionConstraints?CAD.connectionConstraints.normalize(opts.connectionConstraints||[]):clone(opts.connectionConstraints||[]);
+  const explodedLayout={};
+  (spec.parts||[]).forEach(p=>(p.instances||[]).forEach((inst,i)=>{
+    const idx=Number.isInteger(inst.qtyIdx)&&inst.qtyIdx>0?inst.qtyIdx:i+1;
+    if(Array.isArray(inst.ex)&&inst.ex.length===3)explodedLayout[String(p.id)+'#'+idx]=inst.ex.map(n=>Number.isFinite(+n)?+n:0);
+  }));
+  return {id:uid(),kind:'nexoron-assembly',schema:1,name:String(opts.name||spec.name||'Untitled assembly').trim().slice(0,100)||'Untitled assembly',
+    createdAt:Date.now(),updatedAt:Date.now(),spec:clone(spec),ov:clone(opts.ov||{}),instanceTransforms:transforms,
+    connectionConstraints:constraints,explodedLayout};
+};
+api.importInto=function(base,record){
+  if(!base||!Array.isArray(base.parts)||!record||record.kind!=='nexoron-assembly'||!record.spec||!Array.isArray(record.spec.parts))throw new Error('Invalid assembly or destination design');
+  const out=clone(base), src=clone(record.spec), suffix=uid().slice(4), partMap={}, groupMap={};
+  (src.parts||[]).forEach(p=>{if(!p||!p.id)throw new Error('Assembly contains a part without an ID');partMap[p.id]='imp_'+suffix+'_'+p.id;});
+  (src.groups||[]).forEach(g=>{if(g&&g.id)groupMap[g.id]='imp_'+suffix+'_'+g.id;});
+  const remap=(v,key)=>{
+    if(Array.isArray(v))return v.map(x=>remap(x,key));
+    if(!v||typeof v!=='object')return v;
+    const o={};Object.keys(v).forEach(k=>{let x=v[k];
+      if(typeof x==='string'&&['a','b','partId','def','cutId','addId','sourcePartId','targetPartId'].includes(k)&&partMap[x])x=partMap[x];
+      else if(typeof x==='string'&&['grp','group'].includes(k)&&groupMap[x])x=groupMap[x];
+      else if(typeof x==='string'&&['aKey','bKey'].includes(k)){const m=/^(.+)#(\d+)$/.exec(x);if(m&&partMap[m[1]])x=partMap[m[1]]+'#'+m[2];}
+      else if(k==='id'&&typeof x==='string'&&String(v.type||'').length&&String(v.id).startsWith('conn-'))x='conn-'+suffix+'-'+x.slice(5);
+      o[k]=remap(x,k);
+    });return o;
+  };
+  const parts=src.parts.map(p=>{const q=remap(p);q.id=partMap[p.id];return q;});
+  out.parts=out.parts.concat(parts);
+  out.groups=Array.isArray(out.groups)?out.groups:[];
+  (src.groups||[]).forEach(g=>out.groups.push(remap(g)));
+  ['materials','params'].forEach(k=>{out[k]=Object.assign({},out[k]||{},src[k]||{});});
+  const importedTransforms={};
+  Object.keys(record.instanceTransforms||{}).forEach(key=>{const m=/^(.+)#(\d+)$/.exec(key);if(m&&partMap[m[1]])importedTransforms[partMap[m[1]]+'#'+m[2]]=clone(record.instanceTransforms[key]);});
+  const transforms=Object.assign({},CAD.instanceTransforms?CAD.instanceTransforms.normalize(base.instanceTransforms||{}):base.instanceTransforms||{},importedTransforms);
+  const constraints=(CAD.connectionConstraints?CAD.connectionConstraints.normalize(base.connectionConstraints||[]):clone(base.connectionConstraints||[])).concat((record.connectionConstraints||[]).map(c=>remap(c)));
+  return {spec:out,instanceTransforms:transforms,connectionConstraints:CAD.connectionConstraints?CAD.connectionConstraints.normalize(constraints):constraints,partMap,groupMap};
+};
+})(typeof window!=='undefined'?window:globalThis);
