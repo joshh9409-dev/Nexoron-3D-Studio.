@@ -17,23 +17,7 @@ const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {},
   docs: {}, docId: null, annotations: [], noteMode: false, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
   shopScreen: null, /* null | intake | readback | progress | review — shop-grade Create */
   feedback: { rating: null, tags: [], note: '', pending: false }, lastRun: null, target: null, connectionConstraints: [] };
-function parseFracNum(s) {
-  s = String(s || '').trim();
-  const m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(s);
-  if (m) return +m[1] + (+m[2] / +m[3]);
-  const f = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
-  if (f) return +f[1] / +f[2];
-  return parseFloat(s);
-}
-function parseShopLength(raw) {
-  const s = String(raw || '').trim().replace(/″/g, '"').replace(/['′]/g, '');
-  if (!s) return NaN;
-  const mm = /([\d./\s]+)\s*mm\b/i.exec(s);
-  if (mm) return parseFracNum(mm[1]);
-  const inch = /([\d./\s]+)\s*(in|inch|inches|")?\s*$/i.exec(s);
-  if (inch) return parseFracNum(inch[1]) * 25.4;
-  return parseFracNum(s) * 25.4;
-}
+function parseShopLength(raw) { return CAD.measurement.parseLengthMm(raw); }
 function shopStepFromLog(msg) {
   const m = String(msg || '').toLowerCase();
   if (/inventor|reading|photo|inventory/.test(m)) return 'read';
@@ -471,7 +455,7 @@ cv.addEventListener('pointerup', e => {
   }
   if (draggingModel) { draggingModel = null; controls.enabled = true; }
   if (!down) return; const mv = Math.hypot(e.clientX - down.x, e.clientY - down.y), add = down.shift || e.ctrlKey || e.metaKey; down = null; if (mv > 4) return;
-  if (S.noteMode) { S.noteMode = false; const text = prompt('Write a caption or design note:'); if (text && text.trim()) { const r = wrap.getBoundingClientRect(); S.annotations.push({ id: uid(), text: text.trim().slice(0, 500), x: (e.clientX-r.left)/r.width*100, y: (e.clientY-r.top)/r.height*100 }); renderAnnotations(); persistActive(); toast('Caption added'); } return; }
+  if (S.noteMode) { S.noteMode = false; const text = prompt('Write a caption or design note:'); if (text && text.trim()) { const r = wrap.getBoundingClientRect(), p = CAD.annotations.fromPixel(e.clientX-r.left,e.clientY-r.top,r.width,r.height), item = CAD.annotations.create(text,p.x,p.y,uid()); if(item){ S.annotations = CAD.annotations.normalize([...(S.annotations||[]),item]); renderAnnotations(); persistActive(); toast('Caption added'); } } return; }
   const h = pickAt(e.clientX, e.clientY);
   if (S.meas.on) { if (h) addMeasurePoint(snap(h).p); return; } if (S.nav === 'move' || S.nav === 'pan') return; if (!h) { if (!add) { clearTarget(); setSel([]); } return; }
   const R = h.object.userData.R;
@@ -604,15 +588,16 @@ function applyCustomColor(hex) {
 function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if (input) input.onchange = () => applyCustomColor(input.value); }
 function renderAnnotations() {
   const layer = $('#annotationLayer'); if (!layer) return;
-  layer.innerHTML = (S.annotations || []).map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+Math.max(0,Math.min(100,+n.x||0))+'%;top:'+Math.max(0,Math.min(100,+n.y||0))+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
+  S.annotations = CAD.annotations.normalize(S.annotations || []);
+  layer.innerHTML = S.annotations.map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+n.x+'%;top:'+n.y+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
   layer.querySelectorAll('[data-note-delete]').forEach(b => b.onclick = e => {
-    e.stopPropagation(); S.annotations = S.annotations.filter(n => n.id !== b.dataset.noteDelete);
+    e.stopPropagation(); S.annotations = CAD.annotations.remove(S.annotations, b.dataset.noteDelete);
     renderAnnotations(); persistActive();
   });
 }
 function applyDotCalibration(measuredMm, enteredMm) {
-  const factor = enteredMm / measuredMm;
-  if (!Number.isFinite(factor) || factor < .01 || factor > 100) return toast('That calibration scale is outside the supported range');
+  const factor = CAD.measurement.calibrationFactor(measuredMm, enteredMm);
+  if (factor === null) return toast('That calibration scale is outside the supported range');
   const scaled = CAD.scaleSpec(S.spec, factor, factor, factor);
   (scaled.parts || []).forEach(p => (p.instances || []).forEach(inst => {
     if (Array.isArray(inst.ex) && inst.ex.length >= 3) inst.ex = inst.ex.slice(0, 3).map(v => typeof v === 'number' ? v * factor : v);
