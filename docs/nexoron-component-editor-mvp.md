@@ -78,3 +78,9 @@ Use a separate per-instance transform map keyed by stable instance identity. Avo
 - Automatic inference of hidden geometry or mechanical constraints without review.
 - Silent AI deletion or repositioning of user components.
 - Manufacturing or safety certification of generated designs.
+
+### 6. Reviewed assembly connection records
+
+The Check/Inspector workflow can now turn a geometry candidate into an explicit reviewed connection record. Each record identifies two part types and a relationship type: fixed, hinge, slider or clearance. Records are normalized, deduplicated by part pair, persisted with the design, included in workspace exports and captured by undo/redo.
+
+These records represent user-reviewed design intent. They do not yet constrain transforms, solve motion, calculate hinge axes, or enforce clearances in the viewport. The next step is instance-aware connection anchors and a constraint solver that can apply those relationships without silently moving parts.
