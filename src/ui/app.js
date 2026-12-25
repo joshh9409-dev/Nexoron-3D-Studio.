@@ -11,7 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const gname = id => (CAD.GROUPS.find(g => g.id === id) || { name: id }).name;
 const WHATS_NEW_REVISION = '2026-12-19-scan';
 const WHATS_NEW_KEY = 'image-to-cad.whats-new';
-const S = { M: null, spec: null, ov: {}, R: [], kin: {}, sel: new Set(), hiddenDef: new Set(), hiddenGrp: new Set(), iso: null, mode: 'real', exF: 0, stepCur: 0, stepping: false,
+const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {}, sel: new Set(), hiddenDef: new Set(), hiddenGrp: new Set(), iso: null, mode: 'real', exF: 0, stepCur: 0, stepping: false,
   sec: { on: false, axis: 'y', off: 0, inv: false }, edges: true, meas: { on: false, pts: [], objs: [] }, q: '', need: true, hov: null, collapsed: new Set(), mv: {},
   ex: { scale: 5, bed: [220, 220, 250], split: true }, lastErrors: [], lastWarnings: [], ai: { img: null, busy: false, log: [], abort: null, reasoning: '', inventory: null, refOpen: true }, examples: {}, nav: 'orbit', movePlane: 'xy', leftOn: true, rightOn: true,
   docs: {}, docId: null, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
@@ -77,7 +77,7 @@ function blankSpec(name) {
 }
 function wsPayload() {
   const docs = {};
-  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {} }; });
+  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {}, instanceTransforms: d.instanceTransforms || {} }; });
   return { activeId: S.docId, docs, version: 1, updated: Date.now() };
 }
 function writeWS() {
@@ -100,19 +100,19 @@ function refreshDocSel() {
 function persistActive() {
   if (!S.docId || !S.docs[S.docId] || !S.spec) return;
   const d = S.docs[S.docId], clone = JSON.parse(JSON.stringify(S.spec));
-  d.spec = clone; d.ov = Object.assign({}, S.ov); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
+  d.spec = clone; d.ov = Object.assign({}, S.ov); d.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
   writeWS(); refreshDocSel();
 }
 function addDoc(spec, opts) {
   opts = opts || {}; const id = uid(), s = JSON.parse(JSON.stringify(spec)), name = opts.name || s.name || 'Untitled';
-  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), updated: Date.now() };
+  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), instanceTransforms: CAD.instanceTransforms.normalize(opts.instanceTransforms || {}), updated: Date.now() };
   return id;
 }
 function openDoc(id, opts) {
   opts = opts || {}; const d = S.docs[id]; if (!d) return false;
   if (S.docId && S.docId !== id && S.spec) persistActive();
   const prev = S.docId; S.docId = id;
-  const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
+  S.instanceTransforms = CAD.instanceTransforms.normalize(d.instanceTransforms || {}); const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
   if (ok) { setSpecText(); if (opts.view !== false) viewNow('iso'); writeWS(); refreshDocSel(); }
   else { S.docId = prev; refreshDocSel(); }
   return ok;
@@ -150,7 +150,7 @@ function duplicateDesign() {
   if (!S.docId || !S.spec) return; persistActive();
   const base = (S.docs[S.docId].name || 'Design').replace(/ copy( \d+)?$/, ''), names = new Set(Object.values(S.docs).map(d => d.name));
   let name = base + ' copy', i = 2; while (names.has(name)) name = base + ' copy ' + i++;
-  const id = addDoc(S.spec, { name, ov: S.ov }); openDoc(id); toast('Duplicated as ' + name);
+  const id = addDoc(S.spec, { name, ov: S.ov, instanceTransforms: S.instanceTransforms }); openDoc(id); toast('Duplicated as ' + name);
 }
 function renameDesign() {
   if (!S.docId || !S.docs[S.docId]) return;
@@ -259,19 +259,19 @@ function clearTargetOverlay() {
 function disposeScene() { clearTargetOverlay(); while (root.children.length) root.remove(root.children[0]); S.R = []; S.sel.clear(); S.iso = null; S.hov = null; S.target = null; clearMeasure(); }
 /* returns true when the scene was replaced */
 const hist = { stack: [], i: -1, max: 50, lock: false, sig: '' };
-function histSig() { try { return JSON.stringify({ s: S.spec, o: S.ov }); } catch (e) { return String(Date.now()); } }
+function histSig() { try { return JSON.stringify({ s: S.spec, o: S.ov, it: S.instanceTransforms }); } catch (e) { return String(Date.now()); } }
 function pushHist() {
   if (hist.lock || !S.spec) return;
   const sig = histSig(); if (sig === hist.sig) return;
   hist.stack = hist.stack.slice(0, hist.i + 1);
-  hist.stack.push({ spec: JSON.parse(JSON.stringify(S.spec)), ov: Object.assign({}, S.ov) });
+  hist.stack.push({ spec: JSON.parse(JSON.stringify(S.spec)), ov: Object.assign({}, S.ov), instanceTransforms: CAD.instanceTransforms.normalize(S.instanceTransforms) });
   if (hist.stack.length > hist.max) hist.stack.shift();
   hist.i = hist.stack.length - 1; hist.sig = sig;
 }
 function restoreHist() {
   const h = hist.stack[hist.i]; if (!h) return;
   hist.lock = true;
-  loadSpec(JSON.parse(JSON.stringify(h.spec)), Object.assign({}, h.ov), true);
+  S.instanceTransforms = CAD.instanceTransforms.normalize(h.instanceTransforms || {}); loadSpec(JSON.parse(JSON.stringify(h.spec)), Object.assign({}, h.ov), true);
   setSpecText(); hist.lock = false; hist.sig = histSig();
 }
 function undo() { if (hist.i <= 0) return toast('Nothing to undo'); hist.i--; restoreHist(); toast('Undo'); }
@@ -284,14 +284,14 @@ function loadSpec(spec, ov, quiet) {
     if (!quiet) toast('The spec has errors: see the Spec tab');
     return false;
   }
-  S.spec = spec; S.ov = ov || {}; build(M); if (!hist.lock) pushHist(); persistActive(); return true;
+  S.spec = spec; S.ov = ov || {}; S.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); build(M); if (!hist.lock) pushHist(); persistActive(); return true;
 }
 function build(M) {
   disposeScene(); Object.keys(mc).forEach(k => delete mc[k]); prevM = S.M = M; S.lastErrors = M.errors; S.lastWarnings = M.warnings; fillRows = null; S.mv = {}; S.hiddenDef.clear(); S.hiddenGrp.clear(); root.position.set(0, 0, 0);
   S.kin = { world: root }; Object.entries(M.kinematics).forEach(([k]) => { const g = new T.Group(); root.add(g); S.kin[k] = g; S.mv[k] = 0; });
   M.insts.forEach(inst => {
     const d = M.defs.get(inst.def), g = geomOf(d), mesh = new T.Mesh(g, getMat('real', d.solid.mat)), R = { inst, def: d, mesh, obj: mesh, home: inst.m.clone(), ex: V(...(inst.ex || [0, 0, 0])), anim: 1 };
-    const kc = inst.kin && M.kinematics[inst.kin]; if (kc && kc.pivot) R.home.premultiply(new T.Matrix4().makeTranslation(-kc.pivot[0], -kc.pivot[1], -kc.pivot[2]));
+    R.instanceKey = CAD.instanceTransforms.keyFor(inst); const kc = inst.kin && M.kinematics[inst.kin]; if (kc && kc.pivot) R.home.premultiply(new T.Matrix4().makeTranslation(-kc.pivot[0], -kc.pivot[1], -kc.pivot[2]));
     mesh.matrixAutoUpdate = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.R = R; const ln = new T.LineSegments(d.edgeGeom, edgeMat); ln.matrixAutoUpdate = false; ln.raycast = () => { }; R.line = ln;
     const parent = S.kin[inst.kin] || root; parent.add(mesh); parent.add(ln); inst.R = R; S.R.push(R);
   });
@@ -300,7 +300,7 @@ function build(M) {
 function applyTransforms() {
   const tmp = new T.Matrix4(), ev = V(0, 0, 0);
   S.R.forEach(R => { ev.copy(R.ex).multiplyScalar(S.exF); if (R.anim < 1) { const e = 1 - Math.pow(1 - R.anim, 3), dir = R.ex.lengthSq() > 1 ? R.ex.clone().normalize() : V(0, 0, 1); ev.addScaledVector(dir, 300 * (1 - e)); }
-    tmp.makeTranslation(ev.x, ev.y, ev.z).multiply(R.home); R.mesh.matrix.copy(tmp); R.line.matrix.copy(tmp); R.mesh.matrixWorldNeedsUpdate = true; R.line.matrixWorldNeedsUpdate = true; });
+    tmp.makeTranslation(ev.x, ev.y, ev.z).multiply(R.home); const adjusted = CAD.instanceTransforms.compose(tmp, S.instanceTransforms[R.instanceKey], T); R.mesh.matrix.copy(adjusted); R.line.matrix.copy(adjusted); R.mesh.matrixWorldNeedsUpdate = true; R.line.matrixWorldNeedsUpdate = true; });
   root.updateMatrixWorld(true); S.need = true;
 }
 function applyMotion() {
