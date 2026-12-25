@@ -1,7 +1,7 @@
 {
-  "name": "Image to CAD",
-  "short_name": "Image CAD",
-  "description": "Capture or choose furniture references, then build a woodworking design.",
+  "name": "Nexoron 3D Studio",
+  "short_name": "Nexoron",
+  "description": "Turn reference photos into editable 3D designs, assemblies and build-ready outputs.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
