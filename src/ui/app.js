@@ -677,8 +677,11 @@ function renderInspect() {
         ${['X','Y','Z'].map((axis,i) => `<label class="transform-field">${axis} position (mm)<input type="number" step="0.1" data-transform="translation" data-axis="${i}" value="${(S.instanceTransforms[first.instanceKey]?.translation || [0,0,0])[i]}"></label>`).join('')}
         ${['X','Y','Z'].map((axis,i) => `<label class="transform-field">${axis} rotation (°)<input type="number" step="1" data-transform="rotation" data-axis="${i}" value="${(S.instanceTransforms[first.instanceKey]?.rotation || [0,0,0])[i]}"></label>`).join('')}
       </div>
-      <button type="button" class="btn sm" data-reset-instance style="margin-top:8px">Reset instance position</button>
-      <div class="caption">Only this physical piece moves. Other copies of the same part stay in place.</div>
+      <div class="grid2" style="margin-top:8px">
+        <button type="button" class="btn sm" data-snap-centre>Align centre to nearest part</button>
+        <button type="button" class="btn sm" data-reset-instance>Reset instance position</button>
+      </div>
+      <div class="caption">Only this physical piece moves. Centre alignment is a positioning aid, not proof of a real mechanical connection.</div>
     </div>
     ${matPicker()}
     ${d.spec || d.notes.length ? `<div class="card"><b>Spec</b>${esc(note(d.spec))}${d.notes.length ? '<br>' + d.notes.map(n => esc(note(n))).join('<br>') : ''}</div>` : ''}
@@ -698,6 +701,29 @@ function bindInstanceTransform(R) {
   const reset = card.querySelector('[data-reset-instance]');
   if (reset) reset.onclick = () => {
     delete S.instanceTransforms[R.instanceKey]; applyTransforms(); pushHist(); persistActive(); renderInspect();
+  };
+  const snap = card.querySelector('[data-snap-centre]');
+  if (snap) snap.onclick = () => {
+    S.scene.updateMatrixWorld(true);
+    const source = new T.Box3().setFromObject(R.mesh);
+    if (source.isEmpty()) return toast('Cannot calculate this part position');
+    const from = source.getCenter(new T.Vector3());
+    let nearest = null, best = Infinity;
+    S.R.forEach(other => {
+      if (other === R || !other.mesh.visible) return;
+      const box = new T.Box3().setFromObject(other.mesh);
+      if (box.isEmpty()) return;
+      const centre = box.getCenter(new T.Vector3()), distance = from.distanceTo(centre);
+      if (distance < best) { best = distance; nearest = centre; }
+    });
+    if (!nearest) return toast('No other visible part to align with');
+    const current = S.instanceTransforms[R.instanceKey] || { translation: [0,0,0], rotation: [0,0,0] };
+    const delta = nearest.clone().sub(from);
+    S.instanceTransforms = CAD.instanceTransforms.set(S.instanceTransforms, R.instanceKey, 'translation', [
+      current.translation[0] + delta.x, current.translation[1] + delta.y, current.translation[2] + delta.z
+    ]);
+    applyTransforms(); pushHist(); persistActive(); renderInspect();
+    toast('Centres aligned · check the fit before treating it as a connection');
   };
 }
 const acts = () => `<h3>Actions</h3><div class="grid2"><button class="btn sm" data-a="focus">Focus</button><button class="btn sm" data-a="iso">Isolate</button><button class="btn sm" data-a="hide">Hide</button><button class="btn sm" data-a="showall">Show all</button><button class="btn sm" data-a="del" style="grid-column:1/3;color:var(--bad)">Delete from design</button><button class="btn sm" data-a="ai" style="grid-column:1/3">Revise selected with AI…</button><button class="btn sm" data-a="stlp" style="grid-column:1/3">STL · print-ready (${S.ex.scale === 1 ? '1:1' : '1:' + S.ex.scale})</button></div>`;
