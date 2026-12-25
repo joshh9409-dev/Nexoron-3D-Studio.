@@ -600,12 +600,35 @@ function applyCustomColor(hex) {
   toast('Custom colour applied');
 }
 function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if (input) input.onchange = () => applyCustomColor(input.value); }
+function applyDotCalibration(measuredMm, enteredMm) {
+  const factor = enteredMm / measuredMm;
+  if (!Number.isFinite(factor) || factor < .01 || factor > 100) return toast('That calibration scale is outside the supported range');
+  const scaled = CAD.scaleSpec(S.spec, factor, factor, factor);
+  (scaled.parts || []).forEach(p => (p.instances || []).forEach(inst => {
+    if (Array.isArray(inst.ex) && inst.ex.length >= 3) inst.ex = inst.ex.slice(0, 3).map(v => typeof v === 'number' ? v * factor : v);
+  }));
+  Object.keys(scaled.params || {}).forEach(k => { if (typeof scaled.params[k] === 'number') scaled.params[k] *= factor; });
+  const transforms = CAD.instanceTransforms.normalize(S.instanceTransforms);
+  Object.keys(transforms).forEach(k => { transforms[k].translation = transforms[k].translation.map(v => v * factor); });
+  const constraints = CAD.connectionConstraints.normalize(S.connectionConstraints).map(row => {
+    ['anchorA', 'anchorB'].forEach(k => { if (Array.isArray(row[k])) row[k] = row[k].map(v => v * factor); });
+    return row;
+  });
+  const overrides = Object.assign({}, S.ov);
+  Object.keys(overrides).forEach(k => { if (typeof overrides[k] === 'number') overrides[k] *= factor; });
+  pushHist();
+  S.instanceTransforms = transforms; S.connectionConstraints = constraints;
+  if (!loadSpec(scaled, overrides, true)) return toast('Calibration could not be applied. The original model is unchanged.');
+  setSpecText(); persistActive(); clearMeasure(); viewNow('iso');
+  toast('Model calibrated ×' + factor.toFixed(4) + '. Dimensions have been rescaled.');
+}
 function clearMeasure() { S.meas.objs.forEach(o => scene.remove(o)); S.meas.objs = []; S.meas.pts = []; const l = $('#mlabel'); if (l) l.style.display = 'none'; }
 function addMeasurePoint(p) {
   if (S.meas.pts.length >= 2) clearMeasure(); S.meas.pts.push(p.clone());
   const m = new T.Mesh(new T.SphereGeometry(Math.max(2.5, camera.position.distanceTo(p) * .005), 12, 10), new T.MeshBasicMaterial({ color: 0xffd400, depthTest: false })); m.position.copy(p); m.renderOrder = 10; scene.add(m); S.meas.objs.push(m);
   if (S.meas.pts.length === 2) { const [a, b] = S.meas.pts, ln = new T.Line(new T.BufferGeometry().setFromPoints([a, b]), new T.LineBasicMaterial({ color: 0xffd400, depthTest: false })); ln.renderOrder = 10; scene.add(ln); S.meas.objs.push(ln);
-    const d = b.clone().sub(a); S.meas.txt = `${inch(d.length())}   ΔX ${inch(d.x)}  ΔY ${inch(d.y)}  ΔZ ${inch(d.z)}`; S.meas.mid = a.clone().add(b).multiplyScalar(.5); placeMeasureLabel(); }
+    const d = b.clone().sub(a); S.meas.txt = `${inch(d.length())}   ΔX ${inch(d.x)}  ΔY ${inch(d.y)}  ΔZ ${inch(d.z)}`; S.meas.mid = a.clone().add(b).multiplyScalar(.5); placeMeasureLabel();
+    if (CAD.editions && CAD.editions.has('dimensionGenerator')) { const raw = prompt('Enter the real-world distance between these points (for example 250 mm or 9 7/8 in):'); if (raw !== null && String(raw).trim()) { const actual = parseShopLength(raw); if (Number.isFinite(actual) && actual > 0) applyDotCalibration(d.length(), actual); else toast('Enter a valid measurement, such as 250 mm or 9 7/8 in'); } } }
   S.need = true;
 }
 function placeMeasureLabel() {
