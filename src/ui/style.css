@@ -514,3 +514,13 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 .nxUpgradeCard .nxUpgradeCloseAction{width:100%;margin-top:4px}
 .nxUpgradeFoot{text-align:center}
 @media(max-width:520px){.nxUpgradeCard{padding:22px 16px}.nxUpgradeCard h2{font-size:24px}.nxUpgradeFeatures{grid-template-columns:1fr}}
+
+
+/* Reusable assembly library overlay */
+#assemblyLibraryPanel{position:fixed;inset:0;z-index:96;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(12,16,18,.62);overflow:auto}
+#assemblyLibraryPanel.open{display:flex}
+#assemblyLibraryPanel .ppCard{width:min(620px,100%);max-height:calc(100dvh - 36px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--bg);color:var(--text);box-shadow:0 20px 70px #0005}
+#assemblyLibraryPanel .ppClose{float:right}
+#assemblyLibraryPanel .card{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#assemblyLibraryPanel .btn{margin:5px 5px 0 0}
+@media(max-width:720px){#assemblyLibraryPanel{align-items:flex-end;padding:8px}#assemblyLibraryPanel .ppCard{max-height:92dvh;border-radius:20px 20px 12px 12px;padding:18px}}
