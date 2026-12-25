@@ -2413,9 +2413,10 @@ function openPartCatalogue() {
   let pane = $('#partCatalogue');
   if (!pane) {
     pane = document.createElement('section'); pane.id = 'partCatalogue'; pane.setAttribute('aria-label','Parts catalogue');
-    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
+    pane.innerHTML = '<div class="pcHead"><div><small>NEXORON WORKSHOP</small><h2>Parts catalogue</h2><p>Choose a 2D part drawing to create an editable 3D component.</p></div><button type="button" class="pcClose" aria-label="Close catalogue">×</button></div><button type="button" class="pcPhotoCta" id="pcPrivateLibrary">My Private Library</button><div class="pcCategories"><button class="active" data-pcat="Magnets">Magnets</button><button data-pcat="Fasteners">Fasteners</button><button data-pcat="Bearings">Bearings</button><button data-pcat="Brackets">Brackets</button><button data-pcat="All">All</button></div><input class="pcSearch" type="search" placeholder="Search parts…" aria-label="Search parts"><div class="pcGrid"></div><button type="button" class="pcPhotoCta" id="pcOpenPhotoPanel">＋ Add a missing part from photos</button><p class="pcNote">Catalogue dimensions are starter values. Check the real part size before using it in a manufactured design.</p>';
     document.body.appendChild(pane);
     pane.querySelector('.pcClose').onclick = () => pane.classList.remove('open');
+    pane.querySelector('#pcPrivateLibrary').onclick = openPartLibrary;
     pane.querySelectorAll('[data-pcat]').forEach(b => b.onclick = () => { pane.querySelectorAll('[data-pcat]').forEach(x => x.classList.toggle('active',x===b)); drawCatalogue(b.dataset.pcat); });
     pane.querySelector('.pcSearch').oninput = () => drawCatalogue(pane.querySelector('[data-pcat].active')?.dataset.pcat || 'All');
     pane.querySelector('#pcOpenPhotoPanel').onclick = () => { if (CAD.editions && !CAD.editions.has('photoPartGeneration')) return toast('Photo-based part generation is a Pro feature'); openPartPhotoPanel(); };
@@ -2507,8 +2508,39 @@ async function addPartFromPhotos() {
     setSpecText(); renderInspect(); viewNow('iso'); setSel(S.R.filter(r=>added.some(p=>p.id===r.def.id)));
     $('#partPhotoPanel').classList.remove('open'); $('#partCatalogue').classList.remove('open'); mobileShowEditor();
     toast(added.length+' new part type'+(added.length===1?'':'s')+' added. Check dimensions and placement.');
+    openPartLibraryChoice(added);
   } catch(e) { toast('Could not add part: '+e.message); }
   finally { S.ai.busy=false; S.ai.abort=null; if(button){button.disabled=false;button.textContent='Add part to current design';} }
+}
+function readPrivateParts() {
+  try { const rows=JSON.parse(localStorage.getItem('nexoron.private-parts.v1')||'[]'); return Array.isArray(rows)?rows:[]; } catch (_) { return []; }
+}
+function savePrivatePart(part) {
+  if (!part || !part.id) throw new Error('Invalid part');
+  const rows=readPrivateParts();
+  const copy=JSON.parse(JSON.stringify(part));
+  const entry={id:'private_'+String(part.id),name:String(part.name||'Custom part').slice(0,100),category:String(part.group||'Custom').slice(0,40),savedAt:new Date().toISOString(),part:copy};
+  const next=rows.filter(x=>x.id!==entry.id); next.unshift(entry);
+  localStorage.setItem('nexoron.private-parts.v1',JSON.stringify(next.slice(0,500)));
+  return entry;
+}
+function openPartLibraryChoice(parts) {
+  const panel=$('#partLibraryChoice'); if(!panel) return;
+  const list=Array.isArray(parts)?parts:[parts];
+  panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON PART LIBRARIES</small><h2>Where should this part go?</h2><p>Choose separately for each custom part. Private saves stay in this browser and are not uploaded.</p><button type="button" id="savePrivateParts" class="btn pri" style="width:100%">Save to My Private Library</button><button type="button" id="shareCommunityParts" class="btn" style="width:100%;margin-top:8px">Submit to Nexoron Community Library</button><p class="ppHint" id="libraryChoiceNote">Community publishing will become available when accounts, contributor permissions and moderation are active. Nothing is uploaded by this button yet.</p></div>';
+  document.body.appendChild(panel); panel.classList.add('open');
+  panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
+  panel.querySelector('#savePrivateParts').onclick=()=>{try{list.forEach(savePrivatePart);panel.classList.remove('open');toast(list.length+' part'+(list.length===1?'':'s')+' saved to My Private Library on this device');}catch(e){toast('Private save failed: '+e.message);}};
+  panel.querySelector('#shareCommunityParts').onclick=()=>{const note=panel.querySelector('#libraryChoiceNote');note.textContent='Not uploaded. Community sharing is opt-in, but server publishing is waiting for secure accounts and moderation. Your part remains in this design.';};
+}
+function openPartLibrary() {
+  const rows=readPrivateParts();
+  const panel=$('#partLibraryChoice'); if(!panel) return;
+  panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>My Private Library</h2><p>Parts saved on this device only.</p><div id="privatePartRows">'+(rows.length?rows.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><div class="caption">'+esc(x.category||'Custom part')+'</div><button type="button" class="btn sm" data-private-part="'+esc(x.id)+'">Add to current design</button><button type="button" class="btn sm" data-private-delete="'+esc(x.id)+'">Delete</button></div>').join(''):'<p>No private parts saved yet.</p>')+'</div></div>';
+  document.body.appendChild(panel);panel.classList.add('open');
+  panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
+  panel.querySelectorAll('[data-private-part]').forEach(b=>b.onclick=()=>{if(!S.spec)return toast('Open a design first');const row=readPrivateParts().find(x=>x.id===b.dataset.privatePart);if(!row)return;const spec=JSON.parse(JSON.stringify(S.spec));spec.parts=spec.parts||[];const part=JSON.parse(JSON.stringify(row.part));part.id=part.id+'_'+Date.now().toString(36);spec.parts.push(part);if(loadSpec(spec,Object.assign({},S.ov),false)){setSpecText();panel.classList.remove('open');toast(row.name+' added to design');}});
+  panel.querySelectorAll('[data-private-delete]').forEach(b=>b.onclick=()=>{localStorage.setItem('nexoron.private-parts.v1',JSON.stringify(readPrivateParts().filter(x=>x.id!==b.dataset.privateDelete)));openPartLibrary();});
 }
 function openPartPhotoPanel() {
   const panel=$('#partPhotoPanel'); if(!panel) return;
