@@ -2725,8 +2725,50 @@ partPhotoPanel.querySelector('#pcPhotoFiles').onchange=e=>{
 partPhotoPanel.querySelector('#pcAddFromPhotos').onclick=addPartFromPhotos;
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
+function showReferencePrepGuide() {
+  const prompt = `I want to recreate the object in my uploaded photograph in a 3D modelling application.
+
+Create a technical visual reference pack for this exact object:
+
+1. A 360-degree reference sheet showing the same object from eight angles: 0°, 45°, 90°, 135°, 180°, 225°, 270° and 315°. Keep its proportions, details, orientation and design consistent in every view.
+2. A rough exploded technical illustration showing the identifiable individual components separated along the main assembly direction, preserving their relative positions and orientations.
+3. Close-up detail views of important features, joints, connections, fasteners and surface details.
+4. Labels for visible components where possible.
+
+Use a clean technical CAD presentation style, neutral background and clear lighting. Do not invent hidden internal components. Mark estimated details clearly. These are visual references, not verified engineering drawings.`;
+  $('#mtitle').textContent = 'Prepare your reference images';
+  $('#mextra').textContent = 'AI-assisted 3D preparation';
+  $('#mcsv').style.display = 'none';
+  $('#mbody').innerHTML = `<div class="whatsNew">
+    <p class="whatsNewLead">Better reference images can give Nexoron a much stronger starting point.</p>
+    <article><b>1. Choose your object</b><span>Upload a clear photograph of the item you want to recreate to an AI chatbot.</span></article>
+    <article><b>2. Generate a 360° sheet</b><span>Ask for eight consistent views at 45-degree intervals. Every view must show the same object.</span></article>
+    <article><b>3. Generate an exploded view</b><span>Ask for a rough technical illustration with visible components separated and labelled. Use the flashlight example as a guide to the type of output, not as the object to copy.</span></article>
+    <article><b>4. Add detail views</b><span>Request close-ups of joints, fasteners, connections and distinctive features.</span></article>
+    <div class="card" style="margin-top:14px;padding:12px"><b>Copy this prompt into your AI chatbot</b><pre id="referencePrepPrompt" style="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--font-mono);max-height:240px;overflow:auto;margin:10px 0"></pre><button type="button" class="btn pri" id="copyReferencePrepPrompt">Copy AI prompt</button></div>
+    <p class="whatsNewFoot">Upload the resulting images into Nexoron together. AI-generated references may contain errors, especially in hidden internal details. Check dimensions and geometry before relying on a model for manufacture.</p>
+  </div>`;
+  $('#referencePrepPrompt').textContent = prompt;
+  $('#copyReferencePrepPrompt').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      toast('AI prompt copied');
+    } catch (_) {
+      const area = document.createElement('textarea');
+      area.value = prompt; document.body.appendChild(area); area.select();
+      const copied = document.execCommand('copy'); area.remove();
+      toast(copied ? 'AI prompt copied' : 'Select and copy the prompt');
+    }
+  };
+  $('#mclose').textContent = 'Close';
+  $('#mclose').onclick = () => { $('#modal').style.display = 'none'; $('#mcsv').style.display = ''; };
+  $('#modal').setAttribute('role', 'dialog');
+  $('#modal').setAttribute('aria-modal', 'true');
+  $('#modal').style.display = 'block';
+}
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-mobile-action]')?.dataset.mobileAction;
+  if (action === 'reference-guide') { showReferencePrepGuide(); return; }
   if (action === 'start-capture') { if (isDemo()) return toast('The free demo uses one photo upload. Unlock Full Edition for guided multi-view capture.'); if (CAD.mobileScan) CAD.mobileScan.open(); }
   else if (action === 'reference') { mobileShowEditor(); if (isDemo()) { S.aiPanel='create'; openAI('create'); } else newDesign(); }
   if (e.target.closest('[data-mobile-nav=shop]')) { openPartCatalogue(); }
