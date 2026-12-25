@@ -788,7 +788,7 @@ function bindActs() {
       if(!record)return toast('Confirm the connection first');
       const axis=[0,1,2].map(i=>Number($('#connectionAxis'+i).value));
       const length=Math.hypot(...axis);if(!Number.isFinite(length)||length<1e-6)return toast('Enter a valid non-zero axis');
-      record.axisA=axis.map(v=>v/length);record.axisB=record.axisA.slice();
+      record.axisA=axis.map(v=>v/length);const ra=S.R.find(r=>r.instanceKey===record.aKey),rb=S.R.find(r=>r.instanceKey===record.bKey);if(!ra||!rb)return toast('Connection instances are unavailable');scene.updateMatrixWorld(true);const worldAxis=new T.Vector3(...record.axisA).transformDirection(ra.mesh.matrixWorld);record.axisB=worldAxis.transformDirection(rb.mesh.matrixWorld.clone().invert()).toArray();
       S.connectionConstraints=CAD.connectionConstraints.normalize(S.connectionConstraints);pushHist();persistActive();renderInspect();toast('Connection axis saved');
     }
     else if (a === 'confirm-contact') {
