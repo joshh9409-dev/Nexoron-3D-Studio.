@@ -2528,6 +2528,128 @@ const EXTRA_PARTS = [
 ];
 PART_CATALOGUE.push(...EXTRA_PARTS);
 
+/* Electrical category expansion: 125 additional editable component envelopes. */
+function electricalPart(id,name,dims,prims,note) {
+  return catalogueMeshPart('electrical-'+id,name,'Electrical',dims,'rubber',prims,note||'simplified editable external geometry; electrical ratings and internal construction are not represented');
+}
+const ELECTRICAL_COMPONENTS=[];
+const wireGauges=[
+ ['0p5',.5],['0p75',.75],['1p0',1],['1p5',1.5],['2p5',2.5],
+ ['4',4],['6',6],['10',10],['16',16],['25',25],
+ ['35',35],['50',50],['1p0-flex',1],['1p5-flex',1.5],['2p5-flex',2.5],
+ ['4-flex',4],['6-flex',6],['10-flex',10],['16-flex',16],['25-flex',25]
+];
+wireGauges.forEach(([code,area])=>{
+ const r=Math.max(.7,Math.sqrt(area/Math.PI));
+ ELECTRICAL_COMPONENTS.push(electricalPart('copper-wire-'+code,'Insulated copper wire '+code+' mm²','Ø'+(r*2+1.5).toFixed(1)+' × 100 mm',[
+  {type:'cylinder',base:[0,0,-50],axis:'+z',length:100,r:r+0.75,seg:16},
+  {type:'cylinder',base:[0,0,-50],axis:'+z',length:100,r:r*.55,seg:16}
+ ]));
+});
+const cableTypes=[
+ ['2-core-round-3mm',2,3],['2-core-round-5mm',2,5],['2-core-round-7mm',2,7],
+ ['3-core-round-5mm',3,5],['3-core-round-7mm',3,7],['3-core-round-9mm',3,9],
+ ['4-core-round-7mm',4,7],['4-core-round-9mm',4,9],['5-core-round-9mm',5,9],
+ ['5-core-round-12mm',5,12],['flat-twin-earth-6mm',2,6],['flat-twin-earth-8mm',2,8],
+ ['coaxial-5mm',1,5],['screened-2core-6mm',2,6],['data-cat6-6mm',4,6]
+];
+cableTypes.forEach(([code,cores,d])=>{
+ const prims=[{type:'cylinder',base:[0,0,-50],axis:'+z',length:100,r:d/2,seg:20}];
+ for(let i=0;i<cores;i++) prims.push({type:'cylinder',base:[(i-(cores-1)/2)*Math.min(1.5,d/Math.max(cores,2)),0,-50],axis:'+z',length:100,r:Math.max(.45,d*.11),seg:12});
+ ELECTRICAL_COMPONENTS.push(electricalPart('cable-'+code,'Electrical cable '+code,d+' mm × 100 mm',prims));
+});
+const conduit=[
+ ['20mm-light',20,100],['20mm-heavy',20,100],['25mm-light',25,100],['25mm-heavy',25,100],
+ ['32mm-medium',32,100],['32mm-heavy',32,100],['40mm-heavy',40,100],['50mm-heavy',50,100],
+ ['flexible-20mm',20,100],['flexible-25mm',25,100]
+];
+conduit.forEach(([code,d,l])=>ELECTRICAL_COMPONENTS.push(electricalPart('conduit-'+code,'Electrical conduit '+code,d+' × '+l+' mm',[
+ {type:'tube',base:[0,0,-l/2],axis:'+z',length:l,outer:d/2,inner:d/2-2,seg:32}
+])));
+const glands=[
+ ['M12',12,6],['M16',16,8],['M20',20,10],['M25',25,13],['M32',32,18],
+ ['M40',40,24],['M50',50,30],['PG7',12.5,6],['PG9',15.2,8],['PG11',18.6,10]
+];
+glands.forEach(([code,d,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('cable-gland-'+code,'Cable gland '+code,'Ø'+d+' × '+h+' mm',[
+ {type:'cylinder',base:[0,0,-h/2],axis:'+z',length:h,r:d/2,seg:24},
+ {type:'cylinder',base:[0,0,h/2],axis:'+z',length:4,r:d*.38,seg:24},
+ {type:'tube',base:[0,0,-h/2],axis:'+z',length:h,outer:d/2,inner:d*.3,seg:24}
+])));
+const breakers=[
+ ['1P-6A',18,80],['1P-10A',18,80],['1P-16A',18,80],['1P-20A',18,80],['1P-32A',18,80],
+ ['1P-40A',18,80],['2P-16A',36,80],['2P-32A',36,80],['3P-32A',54,80],['3P-63A',54,80]
+];
+breakers.forEach(([code,w,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('mcb-'+code.toLowerCase(),'Miniature circuit breaker '+code,w+' × 70 × '+h+' mm',[
+ {type:'box',min:[-w/2,-35,-h/2],max:[w/2,35,h/2]},
+ {type:'box',min:[-w*.22,-36,-h*.25],max:[w*.22,-30,h*.2]},
+ {type:'box',min:[-w*.18,35,-h*.3],max:[w*.18,40,h*.3]}
+])));
+const fuseHolders=[
+ ['5x20-panel',12,30],['6x30-panel',14,35],['5x20-inline',12,45],['blade-mini',16,32],
+ ['blade-standard',20,38],['blade-maxi',30,45],['rail-10x38-1P',18,90],
+ ['rail-10x38-2P',36,90],['rail-14x51-1P',26,105],['rail-14x51-3P',78,105]
+];
+fuseHolders.forEach(([code,w,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('fuse-holder-'+code,'Fuse holder '+code,w+' × 32 × '+h+' mm',[
+ {type:'box',min:[-w/2,-16,-h/2],max:[w/2,16,h/2]},
+ {type:'cylinder',base:[0,0,h/2],axis:'+z',length:3,r:Math.min(w,16)*.3,seg:20}
+])));
+const plugs=[
+ ['UK-13A-plug',50,50,70],['EU-Schuko-plug',44,44,55],['US-type-B-plug',35,35,50],
+ ['IEC-C13',26,32,30],['IEC-C14',26,32,30],['IEC-C7',18,8,28],
+ ['IEC-C8',18,8,28],['IEC-C19',36,40,35],['IEC-C20',36,40,35],['industrial-16A-3pin',65,65,85]
+];
+plugs.forEach(([code,w,d,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('plug-'+code.toLowerCase(),'Power connector '+code,w+' × '+d+' × '+h+' mm',[
+ {type:'box',min:[-w/2,-d/2,-h/2],max:[w/2,d/2,h/2]},
+ {type:'cylinder',base:[-w*.22,0,h/2],axis:'+z',length:12,r:2,seg:12},
+ {type:'cylinder',base:[w*.22,0,h/2],axis:'+z',length:12,r:2,seg:12}
+])));
+const switches=[
+ ['1-way-rocker',25,30,20],['2-way-rocker',25,30,20],['double-pole-rocker',30,35,22],
+ ['key-isolator-20A',45,45,65],['rotary-isolator-32A',70,70,90],
+ ['emergency-stop-22mm',40,40,55],['foot-switch',80,60,35],['door-interlock',30,25,70],
+ ['pull-cord-switch',85,55,35],['weatherproof-switch',75,75,55]
+];
+switches.forEach(([code,w,d,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('switchgear-'+code,'Electrical switchgear '+code,w+' × '+d+' × '+h+' mm',[
+ {type:'box',min:[-w/2,-d/2,-h/2],max:[w/2,d/2,h/2]},
+ {type:'cylinder',base:[0,0,h/2],axis:'+z',length:Math.max(4,h*.25),r:Math.min(w,d)*.22,seg:24}
+])));
+const contactors=[
+ ['modular-1P-20A',18,65],['modular-2P-25A',36,70],['modular-3P-25A',54,75],
+ ['3P-40A',55,85],['3P-63A',70,95],['3P-100A',90,110],
+ ['thermal-overload-small',45,75],['thermal-overload-large',60,90],
+ ['DIN-relay-1changeover',18,60],['DIN-relay-2changeover',36,60]
+];
+contactors.forEach(([code,w,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('contactor-'+code.toLowerCase(),'Contactor / control relay '+code,w+' × 65 × '+h+' mm',[
+ {type:'box',min:[-w/2,-32,-h/2],max:[w/2,32,h/2]},
+ {type:'box',min:[-w*.3,-34,-h*.2],max:[w*.3,-28,h*.2]}
+])));
+const enclosures=[
+ ['junction-75',75,75,40],['junction-100',100,100,50],['junction-150',150,110,70],
+ ['junction-200',200,150,80],['weatherproof-100',100,100,70],['weatherproof-150',150,110,90],
+ ['weatherproof-200',200,150,100],['adaptable-300',300,200,120],
+ ['consumer-unit-4way',160,220,90],['consumer-unit-8way',250,220,90]
+];
+enclosures.forEach(([code,w,d,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('enclosure-'+code,'Electrical enclosure '+code,w+' × '+d+' × '+h+' mm',[
+ {type:'box',min:[-w/2,-d/2,-h/2],max:[w/2,d/2,h/2]},
+ {type:'box',min:[-w*.46,-d*.46,h/2],max:[w*.46,d*.46,h/2+3]}
+])));
+const dinRails=[
+ ['35mm-100',100],['35mm-200',200],['35mm-300',300],['mini-15mm-100',100],['mini-15mm-200',200]
+];
+dinRails.forEach(([code,l])=>ELECTRICAL_COMPONENTS.push(electricalPart('din-rail-'+code,'DIN mounting rail '+code,l+' × 35 × 7.5 mm',[
+ {type:'box',min:[-l/2,-17.5,-3.75],max:[l/2,17.5,3.75]},
+ {type:'box',min:[-l/2,-5,-6],max:[l/2,5,-3.75]}
+])));
+const isolators=[
+ ['2P-20A',36,85],['2P-40A',45,90],['2P-63A',54,95],['4P-40A',72,100],['4P-63A',90,105]
+];
+isolators.forEach(([code,w,h])=>ELECTRICAL_COMPONENTS.push(electricalPart('isolator-'+code.toLowerCase(),'Electrical isolator '+code,w+' × 75 × '+h+' mm',[
+ {type:'box',min:[-w/2,-37.5,-h/2],max:[w/2,37.5,h/2]},
+ {type:'cylinder',base:[0,0,h/2],axis:'+z',length:12,r:Math.min(w,30)*.28,seg:24}
+])));
+PART_CATALOGUE.push(...ELECTRICAL_COMPONENTS);
+
+
 /* Motors, compute boards, IC packages and charging connectors. Simplified external geometry only. */
 const ELECTRONICS_PARTS = [
   catalogueMeshPart('dc-motor-130','130-size brushed DC motor','Motors','Ø24 × 30 mm','steel',[{type:'cylinder',base:[0,0,-15],axis:'+z',length:30,r:12,seg:40},{type:'cylinder',base:[0,0,15],axis:'+z',length:12,r:2,seg:24},{type:'box',min:[-12,-3,-13],max:[12,3,-8]}],'external motor envelope; shaft and terminals simplified'),
