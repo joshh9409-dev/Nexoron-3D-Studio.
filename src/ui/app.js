@@ -3359,6 +3359,56 @@ computerFamilies.forEach(([kind,label,w,h,d,shape])=>{
 });
 PART_CATALOGUE.push(...COMPUTER_COMPONENT_PARTS);
 
+/* Phone and tablet components: 70 editable envelope models. */
+function mobilePart(id,name,dims,prims,note) {
+ return catalogueMeshPart('mobile-'+id,name,'Phone and tablet components',dims,'printed',prims,note||'simplified editable external-envelope geometry; not a service manual or a verified fit for a specific device');
+}
+const MOBILE_COMPONENT_PARTS=[];
+const mobileFamilies=[
+ ['phone-chassis','Smartphone chassis',150,72,8,'slab'],
+ ['tablet-chassis','Tablet chassis',250,170,7,'slab'],
+ ['display-module','Display module',145,68,3,'display'],
+ ['tablet-display','Tablet display module',240,160,3,'display'],
+ ['battery-pack','Mobile battery pack',70,55,5,'battery'],
+ ['camera-module','Rear camera module',16,16,8,'camera'],
+ ['camera-island','Multi-camera island',38,32,7,'camera'],
+ ['usb-c-port','USB-C port assembly',10,8,5,'port'],
+ ['speaker-module','Earpiece and speaker module',25,12,5,'speaker'],
+ ['wireless-coil','Wireless charging coil',45,45,2,'coil'],
+ ['sim-tray','SIM tray assembly',16,7,2,'tray'],
+ ['button-flex','Side button assembly',22,5,3,'button'],
+ ['vibration-motor','Haptic motor module',10,10,4,'motor'],
+ ['fingerprint-module','Fingerprint sensor module',12,8,3,'sensor']
+];
+mobileFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=5;v++){
+  const scale=.76+v*.12,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[];
+  if(shape==='slab'||shape==='display'||shape==='battery'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='display')prims.push({type:'box',min:[-W*.46,-H*.46,D/2],max:[W*.46,H*.46,D/2+.6]});
+  } else if(shape==='camera'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   for(let k=0;k<(kind==='camera-island'?3:1);k++){
+    const x=kind==='camera-island'?(k-1)*W*.28:0;
+    prims.push({type:'cylinder',base:[x,0,D/2],axis:'+z',length:D*.2,r:Math.min(W,H)*.22,seg:24});
+   }
+  } else if(shape==='port'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.32,-H*.22,D/2],max:[W*.32,H*.22,D/2+1.5]});
+  } else if(shape==='speaker'||shape==='coil'||shape==='motor'||shape==='sensor'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.46,seg:28});
+   if(shape==='coil')prims.push({type:'tube',base:[0,0,D/2],axis:'+z',length:1,outer:Math.min(W,H)*.42,inner:Math.min(W,H)*.3,seg:32});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.35,-H*.2,D/2],max:[W*.35,H*.2,D/2+1]});
+  }
+  MOBILE_COMPONENT_PARTS.push(mobilePart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...MOBILE_COMPONENT_PARTS);
+
+
 
 
 
