@@ -14,7 +14,7 @@ const WHATS_NEW_KEY = 'image-to-cad.whats-new';
 const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {}, sel: new Set(), hiddenDef: new Set(), hiddenGrp: new Set(), iso: null, mode: 'real', exF: 1, stepCur: 0, stepping: false,
   sec: { on: false, axis: 'y', off: 0, inv: false }, edges: true, meas: { on: false, pts: [], objs: [] }, q: '', need: true, hov: null, collapsed: new Set(), mv: {},
   ex: { scale: 5, bed: [220, 220, 250], split: true }, lastErrors: [], lastWarnings: [], ai: { img: null, busy: false, log: [], abort: null, reasoning: '', inventory: null, refOpen: true }, examples: {}, nav: 'orbit', movePlane: 'xy', leftOn: true, rightOn: true,
-  docs: {}, docId: null, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
+  docs: {}, docId: null, annotations: [], noteMode: false, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
   shopScreen: null, /* null | intake | readback | progress | review — shop-grade Create */
   feedback: { rating: null, tags: [], note: '', pending: false }, lastRun: null, target: null, connectionConstraints: [] };
 function parseFracNum(s) {
@@ -79,7 +79,7 @@ function blankSpec(name) {
 }
 function wsPayload() {
   const docs = {};
-  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {}, instanceTransforms: d.instanceTransforms || {}, connectionConstraints: CAD.connectionConstraints.normalize(d.connectionConstraints || []) }; });
+  Object.values(S.docs).forEach(d => { docs[d.id] = { id: d.id, name: d.name, source: d.source || null, updated: d.updated || 0, spec: d.spec, ov: d.ov || {}, instanceTransforms: d.instanceTransforms || {}, connectionConstraints: CAD.connectionConstraints.normalize(d.connectionConstraints || []), annotations: Array.isArray(d.annotations) ? d.annotations : [] }; });
   return { activeId: S.docId, docs, version: 1, updated: Date.now() };
 }
 function writeWS() {
@@ -104,20 +104,20 @@ function refreshDocSel() {
 function persistActive() {
   if (!S.docId || !S.docs[S.docId] || !S.spec) return;
   const d = S.docs[S.docId], clone = JSON.parse(JSON.stringify(S.spec));
-  d.spec = clone; d.ov = Object.assign({}, S.ov); d.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); d.connectionConstraints = CAD.connectionConstraints.normalize(S.connectionConstraints); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
+  d.spec = clone; d.ov = Object.assign({}, S.ov); d.instanceTransforms = CAD.instanceTransforms.normalize(S.instanceTransforms); d.connectionConstraints = CAD.connectionConstraints.normalize(S.connectionConstraints); d.annotations = JSON.parse(JSON.stringify(S.annotations || [])); d.name = clone.name || d.name || 'Untitled'; d.updated = Date.now();
   writeWS(); refreshDocSel();
 }
 function addDoc(spec, opts) {
   opts = opts || {}; const id = uid(), s = JSON.parse(JSON.stringify(spec)), name = opts.name || s.name || 'Untitled';
-  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), instanceTransforms: CAD.instanceTransforms.normalize(opts.instanceTransforms || {}), connectionConstraints: CAD.connectionConstraints.normalize(opts.connectionConstraints || []), updated: Date.now() };
+  s.name = name; S.docs[id] = { id, name, source: opts.source || null, spec: s, ov: Object.assign({}, opts.ov || {}), instanceTransforms: CAD.instanceTransforms.normalize(opts.instanceTransforms || {}), connectionConstraints: CAD.connectionConstraints.normalize(opts.connectionConstraints || []), annotations: JSON.parse(JSON.stringify(opts.annotations || [])), updated: Date.now() };
   return id;
 }
 function openDoc(id, opts) {
   opts = opts || {}; const d = S.docs[id]; if (!d) return false;
   if (S.docId && S.docId !== id && S.spec) persistActive();
   const prev = S.docId; S.docId = id;
-  S.instanceTransforms = CAD.instanceTransforms.normalize(d.instanceTransforms || {}); S.connectionConstraints = CAD.connectionConstraints.normalize(d.connectionConstraints || []); const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
-  if (ok) { setSpecText(); if (opts.view !== false) viewNow('iso'); writeWS(); refreshDocSel(); }
+  S.instanceTransforms = CAD.instanceTransforms.normalize(d.instanceTransforms || {}); S.connectionConstraints = CAD.connectionConstraints.normalize(d.connectionConstraints || []); S.annotations = JSON.parse(JSON.stringify(d.annotations || [])); const ok = loadSpec(JSON.parse(JSON.stringify(d.spec)), Object.assign({}, d.ov || {}), !!opts.quiet);
+  if (ok) { setSpecText(); renderAnnotations(); if (opts.view !== false) viewNow('iso'); writeWS(); refreshDocSel(); }
   else { S.docId = prev; refreshDocSel(); }
   return ok;
 }
@@ -470,7 +470,9 @@ cv.addEventListener('pointerup', e => {
     draggingPart = null; controls.enabled = true; pushHist(); persistActive(); renderInspect(); S.need = true;
   }
   if (draggingModel) { draggingModel = null; controls.enabled = true; }
-  if (!down) return; const mv = Math.hypot(e.clientX - down.x, e.clientY - down.y), add = down.shift || e.ctrlKey || e.metaKey; down = null; if (mv > 4) return; const h = pickAt(e.clientX, e.clientY);
+  if (!down) return; const mv = Math.hypot(e.clientX - down.x, e.clientY - down.y), add = down.shift || e.ctrlKey || e.metaKey; down = null; if (mv > 4) return;
+  if (S.noteMode) { S.noteMode = false; const text = prompt('Write a caption or design note:'); if (text && text.trim()) { const r = wrap.getBoundingClientRect(); S.annotations.push({ id: uid(), text: text.trim().slice(0, 500), x: (e.clientX-r.left)/r.width*100, y: (e.clientY-r.top)/r.height*100 }); renderAnnotations(); persistActive(); toast('Caption added'); } return; }
+  const h = pickAt(e.clientX, e.clientY);
   if (S.meas.on) { if (h) addMeasurePoint(snap(h).p); return; } if (S.nav === 'move' || S.nav === 'pan') return; if (!h) { if (!add) { clearTarget(); setSel([]); } return; }
   const R = h.object.userData.R;
   if (!add && S.M && typeof CAD.resolveJointTarget === 'function') {
@@ -600,6 +602,14 @@ function applyCustomColor(hex) {
   toast('Custom colour applied');
 }
 function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if (input) input.onchange = () => applyCustomColor(input.value); }
+function renderAnnotations() {
+  const layer = $('#annotationLayer'); if (!layer) return;
+  layer.innerHTML = (S.annotations || []).map(n => '<div class="nxCaption" data-note-id="'+esc(n.id)+'" style="left:'+Math.max(0,Math.min(100,+n.x||0))+'%;top:'+Math.max(0,Math.min(100,+n.y||0))+'%"><span>'+esc(n.text)+'</span><button type="button" aria-label="Delete note" data-note-delete="'+esc(n.id)+'">×</button></div>').join('');
+  layer.querySelectorAll('[data-note-delete]').forEach(b => b.onclick = e => {
+    e.stopPropagation(); S.annotations = S.annotations.filter(n => n.id !== b.dataset.noteDelete);
+    renderAnnotations(); persistActive();
+  });
+}
 function applyDotCalibration(measuredMm, enteredMm) {
   const factor = enteredMm / measuredMm;
   if (!Number.isFinite(factor) || factor < .01 || factor > 100) return toast('That calibration scale is outside the supported range');
@@ -2340,6 +2350,7 @@ $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
 $('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Measure';
+$('#bNote').onclick = () => { S.noteMode = true; toast('Tap the model to place a caption box'); };
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
 $('#bBom').onclick = () => { setTab('lists'); renderLists(); }; $('#bExp').onclick = () => setTab('export'); $('#tq').oninput = e => { S.q = e.target.value; buildTree(); }; $('#bShowAll').onclick = showAll;
 $('#bNew').onclick = newDesign; $('#bDup').onclick = duplicateDesign; $('#bRename').onclick = renameDesign; $('#bDel').onclick = deleteDesign;
