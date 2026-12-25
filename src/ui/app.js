@@ -3303,6 +3303,63 @@ audioFamilies.forEach(([kind,label,w,h,d],i)=>{
 });
 PART_CATALOGUE.push(...AUDIO_COMPONENT_PARTS);
 
+/* Computer components: 100 editable envelope models across 10 families. */
+function computerPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('computer-'+id,name,'Computer components',dims,'printed',prims,note||'simplified editable external-envelope geometry; check board layout, interfaces, thermal limits and electrical compatibility against the chosen product');
+}
+const COMPUTER_COMPONENT_PARTS=[];
+const computerFamilies=[
+ ['motherboard','ATX motherboard',305,244,18,'board'],
+ ['mini-itx-board','Mini-ITX motherboard',170,170,18,'board'],
+ ['cpu-package','CPU package',40,40,7,'chip'],
+ ['memory-dimm','Desktop memory DIMM',133,31,5,'memory'],
+ ['memory-sodimm','Laptop memory SO-DIMM',69,30,5,'memory'],
+ ['graphics-card','Graphics card assembly',270,120,42,'card'],
+ ['nvme-ssd','M.2 NVMe SSD',80,22,4,'stick'],
+ ['hard-drive','3.5-inch hard drive',147,102,26,'drive'],
+ ['cpu-cooler','Tower CPU cooler',125,80,155,'cooler'],
+ ['case-fan','Computer case fan',120,120,25,'fan']
+];
+computerFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=10;v++){
+  const scale=.72+v*.065,W=w*scale,H=h*scale,D=d*scale;
+  let prims=[];
+  if(shape==='board'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   for(let k=0;k<4;k++){
+    const x=(k%2?1:-1)*W*.43,y=(k<2?1:-1)*H*.43;
+    prims.push({type:'cylinder',base:[x,y,D/2],axis:'+z',length:1.5,r:2.2,seg:12});
+   }
+   prims.push({type:'box',min:[-W*.22,-H*.18,D/2],max:[W*.22,H*.18,D/2+3]});
+  } else if(shape==='chip'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.36,-H*.36,D/2],max:[W*.36,H*.36,D/2+1.5]});
+  } else if(shape==='memory'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   for(let k=0;k<6;k++)prims.push({type:'box',min:[-W*.38+k*W*.13,-H*.3,D/2],max:[-W*.3+k*W*.13,H*.3,D/2+2]});
+  } else if(shape==='card'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W*.42,-H*.35,D/2],max:[W*.42,H*.35,D/2+5]});
+   prims.push({type:'box',min:[W*.42,-H*.45,-D/2],max:[W*.48,H*.45,D/2]});
+  } else if(shape==='stick'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   for(let k=0;k<4;k++)prims.push({type:'box',min:[-W*.35+k*W*.22,-H*.28,D/2],max:[-W*.2+k*W*.22,H*.28,D/2+2]});
+  } else if(shape==='drive'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:1.2,r:Math.min(W,H)*.31,seg:32});
+  } else if(shape==='cooler'){
+   prims.push({type:'box',min:[-W*.38,-H*.38,-D/2],max:[W*.38,H*.38,D/2]});
+   for(let k=0;k<5;k++)prims.push({type:'box',min:[-W*.46+k*W*.23,-H*.44,-D*.42],max:[-W*.42+k*W*.23,H*.44,D*.42]});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:2,r:Math.min(W,H)*.39,seg:32});
+  }
+  COMPUTER_COMPONENT_PARTS.push(computerPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...COMPUTER_COMPONENT_PARTS);
+
+
 
 
 
