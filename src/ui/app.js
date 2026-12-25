@@ -2524,8 +2524,9 @@ function savePrivatePart(part) {
   localStorage.setItem('nexoron.private-parts.v1',JSON.stringify(next.slice(0,500)));
   return entry;
 }
+function ensurePartLibraryPanel() { let panel=$('#partLibraryChoice'); if(!panel){panel=document.createElement('section');panel.id='partLibraryChoice';panel.setAttribute('aria-label','Part libraries');document.body.appendChild(panel);} return panel; }
 function openPartLibraryChoice(parts) {
-  const panel=$('#partLibraryChoice'); if(!panel) return;
+  const panel=ensurePartLibraryPanel();
   const list=Array.isArray(parts)?parts:[parts];
   panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON PART LIBRARIES</small><h2>Where should this part go?</h2><p>Choose separately for each custom part. Private saves stay in this browser and are not uploaded.</p><button type="button" id="savePrivateParts" class="btn pri" style="width:100%">Save to My Private Library</button><button type="button" id="shareCommunityParts" class="btn" style="width:100%;margin-top:8px">Submit to Nexoron Community Library</button><p class="ppHint" id="libraryChoiceNote">Community publishing will become available when accounts, contributor permissions and moderation are active. Nothing is uploaded by this button yet.</p></div>';
   document.body.appendChild(panel); panel.classList.add('open');
@@ -2535,7 +2536,7 @@ function openPartLibraryChoice(parts) {
 }
 function openPartLibrary() {
   const rows=readPrivateParts();
-  const panel=$('#partLibraryChoice'); if(!panel) return;
+  const panel=ensurePartLibraryPanel();
   panel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>My Private Library</h2><p>Parts saved on this device only.</p><div id="privatePartRows">'+(rows.length?rows.map(x=>'<div class="card" style="margin:8px 0"><b>'+esc(x.name)+'</b><div class="caption">'+esc(x.category||'Custom part')+'</div><button type="button" class="btn sm" data-private-part="'+esc(x.id)+'">Add to current design</button><button type="button" class="btn sm" data-private-delete="'+esc(x.id)+'">Delete</button></div>').join(''):'<p>No private parts saved yet.</p>')+'</div></div>';
   document.body.appendChild(panel);panel.classList.add('open');
   panel.querySelector('.ppClose').onclick=()=>panel.classList.remove('open');
