@@ -76,6 +76,16 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     ok(result.trianglesA <= 32, 'sampled triangle count should respect cap');
     ok(Number.isFinite(result.minDistance), 'surface distance should be finite');
   });
+  await t('BVH prunes distant triangle groups and reports traversal work', () => {
+    const A = new THREE.Mesh(new THREE.SphereGeometry(10,24,16), new THREE.MeshBasicMaterial());
+    const B = new THREE.Mesh(new THREE.BoxGeometry(2,2,2), new THREE.MeshBasicMaterial());
+    B.position.set(10.5,0,0); A.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    const result = CAD.meshContact.analyze(A,B,THREE,2,{maxTriangles:1200});
+    ok(Number.isFinite(result.minDistance), 'nearby surfaces should have a finite distance');
+    ok(result.nodePairs > 0, 'BVH traversal count should be reported');
+    ok(result.samples < result.trianglesA * result.trianglesB, 'BVH should avoid the full triangle-pair product');
+    eq(result.method,'triangle-triangle closest distance');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
