@@ -10,7 +10,7 @@
       if(!row||typeof row!=='object') return;
       const a=String(row.a||''), b=String(row.b||''), type=TYPES.includes(row.type)?row.type:'fixed';
       if(!a||!b||a===b) return;
-      const key=[a,b].sort().join('|'); if(seen.has(key)) return; seen.add(key);
+      const key=row.aKey&&row.bKey?[String(row.aKey),String(row.bKey)].sort().join('|'):[a,b].sort().join('|'); if(seen.has(key)) return; seen.add(key);
       out.push({id:String(row.id||('conn-'+key)),a,b,aKey:String(row.aKey||''),bKey:String(row.bKey||''),type,label:String(row.label||''),status:'reviewed',createdAt:Number.isFinite(+row.createdAt)?+row.createdAt:0,parameters:cleanParams(row.parameters),anchorA:vec(row.anchorA),anchorB:vec(row.anchorB),axisA:vec(row.axisA,[1,0,0]),axisB:vec(row.axisB,[1,0,0])});
     });
     return out;
