@@ -74,6 +74,7 @@
       </select>
       <button type="button" class="iconbtn on" id="bEdge" title="Toggle edges"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l8-3 8 3v12l-8 3-8-3V6z"/><path d="M12 3v18M4 6l8 3 8-3"/></svg></button>
       <button type="button" class="iconbtn" id="bSec" title="Section plane"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M4 12h16"/></svg></button>
+      <button type="button" class="iconbtn" id="bNote" title="Add caption or design note"><span class="iclabel">NOTE</span></button>
       <button type="button" class="iconbtn" id="bMeas" title="Measure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h16v4H4z"/><path d="M7 14v2M10 14v3M13 14v2M16 14v3M19 14v2"/></svg></button>
     </div>
   </div>
@@ -97,7 +98,7 @@
   <div id="vpwrap">
     <button class="edgebtn" id="edgeL" title="Hide or show the parts list">‹</button>
     <canvas id="cv" tabindex="0"></canvas>
-    <div class="hud" id="hudTL"></div><div class="hud" id="hudTR"></div><div class="hud" id="hudBL"></div>
+    <div class="hud" id="hudTL"></div><div class="hud" id="hudTR"></div><div class="hud" id="hudBL"></div><div id="annotationLayer" aria-label="Design captions"></div>
     <div id="tip"></div><div id="mlabel"></div>
     <div id="refPane" hidden>
       <div class="refh"><b>Reference</b><button type="button" class="btn sm" id="refHide" title="Hide reference">Hide</button></div>
