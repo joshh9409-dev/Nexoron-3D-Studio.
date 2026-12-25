@@ -3,6 +3,8 @@ const fs = require('fs'), vm = require('vm'), path = require('path');
 const H = require('./helpers.js'), { CAD, THREE, root, load, examples } = H;
 vm.runInThisContext(fs.readFileSync(path.join(root, 'src/ai/vision.js'), 'utf8'), { filename: 'vision.js' });
 const V = CAD.vision; let pass = 0, fail = 0; const failures = [];
+vm.runInThisContext(fs.readFileSync(path.join(root, 'src/core/instance-transforms.js'), 'utf8'), { filename: 'instance-transforms.js' });
+
 const t = async (name, fn) => { try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; failures.push(name + ': ' + e.message); console.log('  ✗ ' + name + '\n      ' + e.message); } };
 const eq = (a, b, m) => { if (a !== b) throw new Error((m || 'expected equal') + ': got ' + a + ', want ' + b); };
 const ok = (c, m) => { if (!c) throw new Error(m || 'assertion failed'); };
@@ -10,6 +12,25 @@ const near = (a, b, tol, m) => { if (Math.abs(a - b) > tol) throw new Error((m |
 const ev = (s, sc) => CAD.expr.ev(s, sc || {});
 const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = CAD.interference(M).filter(h => !h.coarse || h.severe), fl = CAD.jointFill(M); return { man, it, fl, bad: fl.filter(r => r.ratio < .999) }; };
 (async () => {
+
+  console.log('per-instance transforms');
+  await t('stable instance keys and safe transform normalization', () => {
+    const X = CAD.instanceTransforms;
+    eq(X.keyFor({ def: 'leg', qtyIdx: 2 }), 'leg#2');
+    const n = X.normalize({ 'leg#2': { translation: [12, '3', NaN], rotation: [0, 90, 0] }, bad: null });
+    eq(n['leg#2'].translation[0], 12); eq(n['leg#2'].translation[1], 3); eq(n['leg#2'].translation[2], 0);
+    eq(n['leg#2'].rotation[1], 90); eq(Object.keys(n).length, 1);
+    let threw = false; try { X.keyFor({ def: 'leg' }); } catch (e) { threw = true; } ok(threw, 'missing stable index must fail');
+  });
+  await t('instance transform composition preserves authored placement and offsets one instance', () => {
+    const X = CAD.instanceTransforms, base = new THREE.Matrix4().makeTranslation(10, 20, 30);
+    const out = X.compose(base, { translation: [5, -2, 1], rotation: [0, 0, 90] }, THREE);
+    const p = new THREE.Vector3(0, 0, 0).applyMatrix4(out);
+    near(p.x, 15, 1e-9); near(p.y, 18, 1e-9); near(p.z, 31, 1e-9);
+    const other = X.compose(base, null, THREE), q = new THREE.Vector3(0, 0, 0).applyMatrix4(other);
+    near(q.x, 10, 1e-9); near(q.y, 20, 1e-9); near(q.z, 30, 1e-9);
+  });
+
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
