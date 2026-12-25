@@ -1,0 +1,6 @@
+{
+  "appId": "com.nexoron.studio",
+  "appName": "Nexoron 3D Studio",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
