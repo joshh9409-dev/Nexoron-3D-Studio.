@@ -3084,6 +3084,62 @@ pipeSizes.forEach((dn)=>{
 });
 PART_CATALOGUE.push(...PIPE_FITTING_PARTS);
 
+/* Sensors and measurement devices: 120 editable models, 12 families × 10 sizes. */
+function sensorPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('sensor-'+id,name,'Sensors and measurement devices',dims,'steel',prims,note||'simplified external sensor envelope; sensing range, accuracy, electrical interface and certification are not represented');
+}
+const SENSOR_MEASUREMENT_PARTS=[];
+const sensorSizes=[8,10,12,16,18,20,22,25,30,40];
+sensorSizes.forEach((d,i)=>{
+ const r=d/2, len=d*2;
+ const cyl=(radius,length,z=0)=>({type:'cylinder',base:[0,0,z-length/2],axis:'+z',length,r:radius,seg:24});
+ const tube=(outer,inner,length,z=0)=>({type:'tube',base:[0,0,z-length/2],axis:'+z',length,outer,inner,seg:24});
+ const box=(x,y,z)=>({type:'box',min:[-x/2,-y/2,-z/2],max:[x/2,y/2,z/2]});
+ const families=[
+  ['temperature-probe','Temperature probe',[
+   tube(r*.72,r*.48,len),cyl(r*.95,d*.35,len*.58),box(d*.8,d*.8,d*.45)
+  ]],
+  ['rtd-probe','RTD temperature sensor',[
+   tube(r*.68,r*.4,len*1.15),cyl(r,d*.3,len*.68),box(d,d*.85,d*.45)
+  ]],
+  ['thermocouple','Thermocouple probe',[
+   tube(r*.55,r*.3,len*1.3),cyl(r*.9,d*.3,len*.68),box(d*.9,d*.9,d*.4)
+  ]],
+  ['pressure-transducer','Pressure transducer',[
+   cyl(r,len*.45),cyl(r*.72,d*.55,len*.5),box(d*1.25,d*.7,d*.65)
+  ]],
+  ['pressure-gauge','Pressure gauge',[
+   cyl(r*1.8,d*.35),cyl(r*1.55,d*.18,len*.28),tube(r*.48,r*.25,len*.65)
+  ]],
+  ['flow-meter','Inline flow meter',[
+   tube(r*1.5,r,len*1.1),cyl(r*1.8,d*.45),box(d*1.4,d*.65,d*.5)
+  ]],
+  ['ultrasonic-level','Ultrasonic level sensor',[
+   cyl(r,len*.55),cyl(r*.8,d*.3,len*.42),box(d*1.35,d*.8,d*.5)
+  ]],
+  ['float-level','Float level switch',[
+   tube(r*.38,r*.22,len),cyl(r*1.35,d*1.8,-len*.42),box(d*.8,d*.8,d*.4)
+  ]],
+  ['inductive-proximity','Inductive proximity sensor',[
+   tube(r,r*.72,len),cyl(r*1.1,d*.3,len*.48),box(d*.9,d*.9,d*.5)
+  ]],
+  ['capacitive-proximity','Capacitive proximity sensor',[
+   tube(r,r*.7,len),cyl(r*1.08,d*.3,len*.48),box(d*.95,d*.95,d*.5)
+  ]],
+  ['photoelectric','Photoelectric sensor',[
+   box(d*1.25,d*.9,d*.75),cyl(r*.65,d*.25,len*.45),cyl(r*.45,d*.12,len*.62)
+  ]],
+  ['limit-switch','Mechanical limit switch',[
+   box(d*1.3,d,d*.75),cyl(r*.35,len*.7,len*.55),cyl(r*.65,d*.25,len*.95)
+  ]]
+ ];
+ families.forEach(([kind,label,prims])=>{
+  SENSOR_MEASUREMENT_PARTS.push(sensorPart(kind+'-'+d,label+' '+d+' mm size',d+' mm body · '+Math.round(len)+' mm nominal length',prims));
+ });
+});
+PART_CATALOGUE.push(...SENSOR_MEASUREMENT_PARTS);
+
+
 
 
 
