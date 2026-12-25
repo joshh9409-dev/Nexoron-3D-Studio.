@@ -3472,6 +3472,67 @@ automotiveFamilies.forEach(([kind,label,w,h,d,shape])=>{
 });
 PART_CATALOGUE.push(...AUTOMOTIVE_COMPONENT_PARTS);
 
+/* Household and furniture components: 70 editable models. */
+function householdPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('home-'+id,name,'Household and furniture components',dims,'printed',prims,note||'simplified editable furniture or household envelope; verify load ratings, fixings and material suitability before use');
+}
+const HOUSEHOLD_COMPONENT_PARTS=[];
+const householdFamilies=[
+ ['chair-leg','Furniture chair leg',40,40,450,'leg'],
+ ['table-leg','Furniture table leg',60,60,720,'leg'],
+ ['shelf-bracket','Shelf support bracket',180,30,140,'bracket'],
+ ['shelf-board','Shelf board',600,250,22,'panel'],
+ ['cabinet-hinge','Cabinet hinge body',70,35,25,'hinge'],
+ ['drawer-runner','Drawer runner assembly',400,35,15,'rail'],
+ ['drawer-pull','Drawer handle',140,25,28,'handle'],
+ ['door-handle','Interior door handle',130,25,55,'handle'],
+ ['door-hinge','Door hinge leaf',100,75,3,'plate'],
+ ['caster-wheel','Furniture caster wheel',50,50,65,'wheel'],
+ ['tabletop','Table top panel',1200,700,30,'panel'],
+ ['desk-grommet','Desk cable grommet',60,60,18,'ring'],
+ ['bed-slat','Bed frame slat',900,65,18,'panel'],
+ ['wardrobe-rail','Wardrobe hanging rail',900,28,28,'rail'],
+ ['curtain-bracket','Curtain rail bracket',90,35,75,'bracket'],
+ ['blind-roller','Window blind roller',1000,35,35,'rail'],
+ ['lamp-base','Table lamp base',160,160,30,'base'],
+ ['appliance-foot','Appliance adjustable foot',35,35,45,'foot'],
+ ['door-stop','Door stop',45,35,25,'stop'],
+ ['wall-hook','Wall hook',65,35,55,'hook']
+];
+householdFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=3;v++){
+  const scale=.8+v*.2,W=w*scale,H=h*scale,D=d*scale;
+  const prims=[];
+  if(shape==='leg'||shape==='foot'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='foot')prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:Math.max(3,D*.2),r:Math.min(W,H)*.55,seg:24});
+  } else if(shape==='bracket'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'box',min:[-W/2,-H/2,D/2],max:[W/2,-H/2+D*.22,D/2+H*.65]});
+  } else if(shape==='panel'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+  } else if(shape==='rail'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.45,seg:24});
+  } else if(shape==='ring'||shape==='wheel'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.48,seg:28});
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer:Math.min(W,H)*.49,inner:Math.min(W,H)*.25,seg:28});
+  } else if(shape==='base'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.48,seg:32});
+  } else if(shape==='hook'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:D*.8,r:Math.min(W,H)*.3,seg:20});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   if(shape==='hinge'||shape==='plate'||shape==='handle'||shape==='stop'){
+    prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:Math.max(2,D*.18),r:Math.min(W,H)*.22,seg:20});
+   }
+  }
+  HOUSEHOLD_COMPONENT_PARTS.push(householdPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...HOUSEHOLD_COMPONENT_PARTS);
+
+
 
 
 
