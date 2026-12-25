@@ -429,8 +429,9 @@ cv.addEventListener('pointermove', e => {
     box.style.display = 'block'; box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.width = Math.abs(e.clientX - marquee.x0) + 'px'; box.style.height = Math.abs(e.clientY - marquee.y0) + 'px'; return;
   }
   if (draggingRotate) {
-    const dx = e.clientX - draggingRotate.x, dy = e.clientY - draggingRotate.y, base = draggingRotate.rotation0;
-    S.instanceTransforms = CAD.instanceTransforms.set(S.instanceTransforms, draggingRotate.R.instanceKey, 'rotation', [base[0] - dy * 0.8, base[1], base[2] + dx * 0.8]);
+    const dx = e.clientX - draggingRotate.x, dy = e.clientY - draggingRotate.y, base = draggingRotate.rotation0, step = e.shiftKey ? 15 : 1;
+    const snapAngle = value => Math.round(value / step) * step;
+    S.instanceTransforms = CAD.instanceTransforms.set(S.instanceTransforms, draggingRotate.R.instanceKey, 'rotation', [snapAngle(base[0] - dy * 0.8), base[1], snapAngle(base[2] + dx * 0.8)]);
     applyTransforms(); return;
   }
   if (draggingPart) {
