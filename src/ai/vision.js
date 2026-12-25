@@ -984,7 +984,7 @@ V.stanceReviseHints = function (inventory, spec) {
 V.run = async function (o) {
   const log = o.onLog || (() => {}), max = o.maxRounds || 3, call = V.providers[o.provider.kind]; if (!call) throw new Error('unknown provider ' + o.provider.kind);
   if (o.task === 'revise' && !o.prevSpec) throw new Error('no current design to revise');
-  const refs = o.image ? [typeof o.image === 'string' ? V.dataUrlToImage(o.image) : o.image] : [];
+  const sourceImages = Array.isArray(o.images) && o.images.length ? o.images : (o.image ? [o.image] : []);\n  const refs = sourceImages.map(image => typeof image === 'string' ? V.dataUrlToImage(image) : image);
   const inputMode = o.inputMode === 'drawing' ? 'drawing' : 'photo';
   const metrics = o.metrics || V.parseDims(o.hints, o.dimFields);
   const hintText = V.composeHints(o.hints, metrics);
