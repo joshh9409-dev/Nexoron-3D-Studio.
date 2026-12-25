@@ -1,4 +1,4 @@
-/* Mesh-surface proximity analysis. Uses world-space triangle geometry, not object bounds. */
+/* Triangle-triangle closest distance, including edge crossings that vertex sampling misses. */
 (function (root) {
   'use strict';
   const CAD = root.CAD || (root.CAD = {});
@@ -17,44 +17,62 @@
       for (let t = 0; t < triCount; t += stride) {
         const ids = [0,1,2].map(k => index ? index.getX(t * 3 + k) : t * 3 + k);
         const p = ids.map(i => v.fromBufferAttribute(attr, i).applyMatrix4(mesh.matrixWorld).clone());
-        const tri = new THREE.Triangle(p[0], p[1], p[2]);
         const min = new THREE.Vector3(Math.min(p[0].x,p[1].x,p[2].x),Math.min(p[0].y,p[1].y,p[2].y),Math.min(p[0].z,p[1].z,p[2].z));
         const max = new THREE.Vector3(Math.max(p[0].x,p[1].x,p[2].x),Math.max(p[0].y,p[1].y,p[2].y),Math.max(p[0].z,p[1].z,p[2].z));
-        out.push({ tri, p, min, max, centre: p[0].clone().add(p[1]).add(p[2]).multiplyScalar(1/3) });
+        out.push({ tri:new THREE.Triangle(p[0],p[1],p[2]), p, min, max });
       }
       return out;
     };
-    const A = build(meshA), B = build(meshB);
+    const A=build(meshA), B=build(meshB);
     if (!A.length || !B.length) return { classification:'unavailable', minDistance:Infinity, samples:0, trianglesA:A.length, trianglesB:B.length };
-    const limit2 = tol * tol, scratch = new THREE.Vector3();
-    const sample = (sources, targets) => {
-      let best2 = Infinity, samples = 0, near = 0;
-      for (const s of sources) {
-        const points = [s.p[0],s.p[1],s.p[2],s.centre];
-        for (const point of points) {
-          let local = Infinity;
-          for (const t of targets) {
-            const dx = Math.max(t.min.x-point.x,0,point.x-t.max.x), dy = Math.max(t.min.y-point.y,0,point.y-t.max.y), dz = Math.max(t.min.z-point.z,0,point.z-t.max.z);
-            if (dx*dx+dy*dy+dz*dz > Math.min(local,best2)) continue;
-            t.tri.closestPointToPoint(point, scratch);
-            const d2 = point.distanceToSquared(scratch);
-            if (d2 < local) local = d2;
-          }
-          if (local < best2) best2 = local;
-          if (local <= limit2) near++;
-          samples++;
+    const v = () => new THREE.Vector3();
+    function segmentDistance2(p1,q1,p2,q2) {
+      const d1=q1.clone().sub(p1), d2=q2.clone().sub(p2), r=p1.clone().sub(p2);
+      const a=d1.dot(d1), e=d2.dot(d2), f=d2.dot(r); let x=0,y=0;
+      if (a<=1e-20 && e<=1e-20) return p1.distanceToSquared(p2);
+      if (a<=1e-20) y=Math.max(0,Math.min(1,f/e));
+      else {
+        const c=d1.dot(r);
+        if (e<=1e-20) x=Math.max(0,Math.min(1,-c/a));
+        else {
+          const b=d1.dot(d2), den=a*e-b*b;
+          if (den!==0) x=Math.max(0,Math.min(1,(b*f-c*e)/den));
+          y=(b*x+f)/e;
+          if (y<0) { y=0; x=Math.max(0,Math.min(1,-c/a)); }
+          else if (y>1) { y=1; x=Math.max(0,Math.min(1,(b-c)/a)); }
         }
       }
-      return { best2, samples, near };
-    };
-    const ab = sample(A,B), ba = sample(B,A), min2 = Math.min(ab.best2,ba.best2);
-    const distance = Math.sqrt(min2);
+      return p1.clone().addScaledVector(d1,x).distanceToSquared(p2.clone().addScaledVector(d2,y));
+    }
+    function triDistance2(a,b) {
+      const dx=Math.max(b.min.x-a.max.x,a.min.x-b.max.x,0), dy=Math.max(b.min.y-a.max.y,a.min.y-b.max.y,0), dz=Math.max(b.min.z-a.max.z,a.min.z-b.max.z,0);
+      if (dx*dx+dy*dy+dz*dz > best2) return Infinity;
+      let d2=Infinity, q=v();
+      for (const p of a.p) { b.tri.closestPointToPoint(p,q); d2=Math.min(d2,p.distanceToSquared(q)); }
+      for (const p of b.p) { a.tri.closestPointToPoint(p,q); d2=Math.min(d2,p.distanceToSquared(q)); }
+      for (let i=0;i<3;i++) for (let j=0;j<3;j++)
+        d2=Math.min(d2,segmentDistance2(a.p[i],a.p[(i+1)%3],b.p[j],b.p[(j+1)%3]));
+      return d2;
+    }
+    let best2=Infinity, pairs=0, within=0;
+    const tol2=tol*tol;
+    for (const a of A) for (const b of B) {
+      const dx=Math.max(b.min.x-a.max.x,a.min.x-b.max.x,0), dy=Math.max(b.min.y-a.max.y,a.min.y-b.max.y,0), dz=Math.max(b.min.z-a.max.z,a.min.z-b.max.z,0);
+      if (dx*dx+dy*dy+dz*dz > Math.min(best2,tol2)) continue;
+      const d2=triDistance2(a,b); pairs++;
+      if (d2<best2) best2=d2;
+      if (d2<=tol2) within++;
+      if (best2<=1e-20) break;
+    }
+    const distance=Math.sqrt(best2);
     return {
-      classification: distance <= tol ? (distance <= 1e-5 ? 'surface-touch-or-intersection' : 'surface-clearance') : 'separate',
-      minDistance: distance, samples: ab.samples + ba.samples,
-      nearSamples: ab.near + ba.near, trianglesA:A.length, trianglesB:B.length,
-      tolerance:tol, approximate: Math.ceil(meshA.geometry.getAttribute('position').count/3) > A.length || Math.ceil(meshB.geometry.getAttribute('position').count/3) > B.length
+      classification: distance<=1e-5 ? 'surface-touch-or-intersection' : (distance<=tol ? 'surface-clearance':'separate'),
+      minDistance:distance, samples:pairs, nearSamples:within,
+      trianglesA:A.length, trianglesB:B.length, tolerance:tol,
+      approximate:Math.ceil(meshA.geometry.getAttribute('position').count/3)>A.length ||
+        Math.ceil(meshB.geometry.getAttribute('position').count/3)>B.length,
+      method:'triangle-triangle closest distance'
     };
   }
-  CAD.meshContact = { analyze };
-})(typeof globalThis !== 'undefined' ? globalThis : window);
+  CAD.meshContact={analyze};
+})(typeof globalThis!=='undefined'?globalThis:window);
