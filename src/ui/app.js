@@ -11,7 +11,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const gname = id => (CAD.GROUPS.find(g => g.id === id) || { name: id }).name;
 const WHATS_NEW_REVISION = '2026-12-19-scan';
 const WHATS_NEW_KEY = 'image-to-cad.whats-new';
-const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {}, sel: new Set(), hiddenDef: new Set(), hiddenGrp: new Set(), iso: null, mode: 'real', exF: 0, stepCur: 0, stepping: false,
+const S = { M: null, spec: null, ov: {}, instanceTransforms: {}, R: [], kin: {}, sel: new Set(), hiddenDef: new Set(), hiddenGrp: new Set(), iso: null, mode: 'real', exF: 1, stepCur: 0, stepping: false,
   sec: { on: false, axis: 'y', off: 0, inv: false }, edges: true, meas: { on: false, pts: [], objs: [] }, q: '', need: true, hov: null, collapsed: new Set(), mv: {},
   ex: { scale: 5, bed: [220, 220, 250], split: true }, lastErrors: [], lastWarnings: [], ai: { img: null, busy: false, log: [], abort: null, reasoning: '', inventory: null, refOpen: true }, examples: {}, nav: 'orbit', movePlane: 'xy', leftOn: true, rightOn: true,
   docs: {}, docId: null, aiMode: 'photo', aiPanel: 'create', aiQuality: 'balanced',
@@ -1324,7 +1324,7 @@ async function setImage(file) {
   try {
     const u = await downscale(file, 1568);
     S.ai.img = u; S.ai.inventory = null;
-    if (isDemo()) { try { localStorage.setItem('nexoron.demo.image-used', '1'); } catch (_) {} }
+    if (isDemo()) { try { localStorage.setItem('nexoron.demo.image-used', '1'); localStorage.setItem('nexoron.demo.image', u); } catch (_) {} }
     if (CAD.shop) {
       if (!CAD.shop.state.photos.length) CAD.shop.state.photos.push({ url: u, role: 'front' });
       else CAD.shop.state.photos[0] = { url: u, role: CAD.shop.state.photos[0].role || 'front' };
@@ -2292,6 +2292,7 @@ $('#cmode').onchange = e => { S.mode = e.target.value; updateVisuals(); };
 $('#bEdge').classList.add('on');
 $('#bEdge').onclick = e => { const btn = e.currentTarget; S.edges = !S.edges; btn.classList.toggle('on', S.edges); updateVisuals(); };
 $('#bSec').onclick = e => { const btn = e.currentTarget; S.sec.on = !S.sec.on; btn.classList.toggle('on', S.sec.on); if (S.sec.on && !S.sec.off) S.sec.off = Math.round(sceneBox().getCenter(V(0, 0, 0))[S.sec.axis]); applySection(); setTab('motion'); };
+$('#bMeas').title = isDemo() ? 'Measurement generator · Full Edition' : 'Measure';
 $('#bMeas').onclick = e => { if (isDemo()) return upgradeHint('Measurement generator'); const btn = e.currentTarget; S.meas.on = !S.meas.on; btn.classList.toggle('on', S.meas.on); applyNavMode(); if (!S.meas.on) clearMeasure(); toast(S.meas.on ? 'Measure: click two points (snaps to vertices)' : 'Measure off'); };
 $('#bBom').onclick = () => { setTab('lists'); renderLists(); }; $('#bExp').onclick = () => setTab('export'); $('#tq').oninput = e => { S.q = e.target.value; buildTree(); }; $('#bShowAll').onclick = showAll;
 $('#bNew').onclick = newDesign; $('#bDup').onclick = duplicateDesign; $('#bRename').onclick = renameDesign; $('#bDel').onclick = deleteDesign;
@@ -2641,8 +2642,8 @@ if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDes
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
 document.addEventListener('click', e => {
   const action = e.target.closest('[data-mobile-action]')?.dataset.mobileAction;
-  if (action === 'start-capture') { if (CAD.mobileScan) CAD.mobileScan.open(); }
-  else if (action === 'reference') { mobileShowEditor(); newDesign(); }
+  if (action === 'start-capture') { if (isDemo()) return toast('The free demo uses one photo upload. Unlock Full Edition for guided multi-view capture.'); if (CAD.mobileScan) CAD.mobileScan.open(); }
+  else if (action === 'reference') { mobileShowEditor(); if (isDemo()) { S.aiPanel='create'; openAI('create'); } else newDesign(); }
   if (e.target.closest('[data-mobile-nav=shop]')) { openPartCatalogue(); }
   const docButton = e.target.closest('[data-open-doc]');
   if (docButton) { openDoc(docButton.dataset.openDoc); mobileShowEditor(); }
@@ -2766,6 +2767,7 @@ function boot() {
       Object.values(S.docs).forEach(d => { if (!d.id) d.id = uid(); });
       if (isDemo()) { const keep = S.docs[ws.activeId] || Object.values(S.docs)[0]; S.docs = keep ? { [keep.id]: keep } : {}; }
     } else seedWorkspace();
+    if (isDemo()) { try { S.ai.img = localStorage.getItem('nexoron.demo.image') || null; } catch (_) {} }
     renderSpecPane(); renderAI();
     const want = new URLSearchParams(location.search).get('example');
     lb.style.width = '70%'; resize();
