@@ -67,6 +67,15 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     near(hit.minDistance,0,1e-8);
     eq(hit.classification,'surface-touch-or-intersection');
   });
+  await t('caps large mesh triangle sampling and reports approximation', () => {
+    const A = new THREE.Mesh(new THREE.SphereGeometry(5,32,16), new THREE.MeshBasicMaterial());
+    const B = new THREE.Mesh(new THREE.BoxGeometry(2,2,2), new THREE.MeshBasicMaterial());
+    B.position.x = 6; A.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    const result = CAD.meshContact.analyze(A,B,THREE,2,{maxTriangles:32});
+    ok(result.approximate, 'large mesh should report capped triangle sampling');
+    ok(result.trianglesA <= 32, 'sampled triangle count should respect cap');
+    ok(Number.isFinite(result.minDistance), 'surface distance should be finite');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
