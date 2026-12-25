@@ -9,7 +9,7 @@ on:
       - main
 
 jobs:
-  instance-transform-tests:
+  component-editor-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
