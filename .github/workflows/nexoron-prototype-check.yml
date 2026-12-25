@@ -27,3 +27,5 @@ jobs:
 # Run prototype checks for touch gestures and the parts catalogue.
 
 # Verify touch tap suppression after gesture handling.
+
+# Verify cumulative multi-axis touch rotation.
