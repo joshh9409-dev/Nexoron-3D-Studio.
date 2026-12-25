@@ -3550,6 +3550,43 @@ householdExtras.forEach(([id,name,w,h,d])=>{
 
 PART_CATALOGUE.push(...HOUSEHOLD_COMPONENT_PARTS);
 
+/* Seals, gaskets and O-rings: 40 editable models across 8 profiles. */
+function sealPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('seal-'+id,name,'Seals, gaskets and O-rings',dims,'rubber',prims,note||'simplified editable seal profile; material grade, compression, temperature and fluid compatibility require validation');
+}
+const SEAL_COMPONENT_PARTS=[];
+const sealFamilies=[
+ ['o-ring','Circular O-ring',40,40,4,'oring'],
+ ['square-ring','Square-section ring',45,45,5,'square'],
+ ['flat-gasket','Flat flange gasket',80,80,3,'gasket'],
+ ['spiral-gasket','Spiral-wound gasket envelope',90,90,5,'gasket'],
+ ['lip-seal','Radial lip seal',55,55,8,'lip'],
+ ['wiper-seal','Rod wiper seal',35,35,7,'lip'],
+ ['u-cup-seal','U-cup hydraulic seal',42,42,8,'u'],
+ ['diaphragm','Flexible diaphragm',70,70,2,'diaphragm']
+];
+sealFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=5;v++){
+  const scale=.75+v*.13,W=w*scale,H=h*scale,D=d*scale;
+  const outer=Math.min(W,H)*.5;
+  const inner=outer-Math.max(1,D*.45);
+  const prims=[];
+  if(shape==='oring'||shape==='square'||shape==='gasket'||shape==='lip'||shape==='u'){
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer,inner:Math.max(1,inner),seg:40});
+   if(shape==='lip')prims.push({type:'cone',base:[0,0,D/2],axis:'+z',length:D*.35,r1:outer*.8,r2:outer*.45,seg:32});
+   if(shape==='u')prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D*.7,outer:outer*.78,inner:outer*.48,seg:32});
+  } else if(shape==='diaphragm'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:outer,seg:40});
+   prims.push({type:'tube',base:[0,0,D/2],axis:'+z',length:Math.max(1,D*.3),outer:outer*.95,inner:outer*.7,seg:40});
+  } else {
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer,inner:Math.max(1,inner),seg:40});
+  }
+  SEAL_COMPONENT_PARTS.push(sealPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...SEAL_COMPONENT_PARTS);
+
+
 
 
 
