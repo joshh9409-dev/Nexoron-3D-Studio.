@@ -586,6 +586,37 @@ function applyCustomColor(hex) {
   toast('Custom colour applied');
 }
 function bindCustomColor() { const input = $('#p-insp [data-custom-color]'); if (input) input.onchange = () => applyCustomColor(input.value); }
+const NX_ELECTRICAL_VECTOR_PATHS = {
+ battery:'<path d="M3 12H15M15 5V19M21 8V16M21 12H45"/>',
+ cell:'<path d="M3 12H19M19 7V17M27 4V20M27 12H45"/>',
+ 'ac-source':'<path d="M3 12H13M35 12H45"/><circle cx="24" cy="12" r="11"/><path d="M15 12Q19 3 24 12T33 12"/>',
+ 'dc-source':'<path d="M3 12H13M35 12H45"/><circle cx="24" cy="12" r="11"/><path d="M17 9H31M17 15H31"/>',
+ earth:'<path d="M24 2V11M12 11H36M16 16H32M20 21H28"/>',
+ ground:'<path d="M24 2V11M12 11H36M16 16H32M20 21H28"/>',
+ chassis:'<path d="M24 2V11M8 11H40M12 16H36M16 21H32"/>',
+ switch:'<path d="M2 12H14M34 12H46M14 12L31 3"/><circle cx="14" cy="12" r="2"/><circle cx="34" cy="12" r="2"/>',
+ 'closed-switch':'<path d="M2 12H14M34 12H46M14 12H34"/><circle cx="14" cy="12" r="2"/><circle cx="34" cy="12" r="2"/>',
+ fuse:'<path d="M2 12H12M36 12H46"/><rect x="12" y="6" width="24" height="12"/>',
+ resistor:'<path d="M2 12H9L13 6L19 18L25 6L31 18L35 12H46"/>',
+ 'variable-resistor':'<path d="M2 12H9L13 6L19 18L25 6L31 18L35 12H46M15 22L31 2"/>',
+ capacitor:'<path d="M2 12H20M20 3V21M28 3V21M28 12H46"/>',
+ 'polar-capacitor':'<path d="M2 12H20M20 3V21M29 3Q37 12 29 21M29 12H46"/>',
+ inductor:'<path d="M2 12H7C7 2 17 2 17 12C17 2 27 2 27 12C27 2 37 2 37 12H46"/>',
+ diode:'<path d="M2 12H15M33 12H46M15 4L33 12L15 20Z M33 3V21"/>',
+ led:'<path d="M2 12H15M33 12H46M15 4L33 12L15 20Z M33 3V21M25 5L32 0M29 0H32V4"/>',
+ lamp:'<path d="M2 12H12M36 12H46"/><circle cx="24" cy="12" r="12"/><path d="M16 4L32 20M32 4L16 20"/>',
+ motor:'<path d="M2 12H12M36 12H46"/><circle cx="24" cy="12" r="12"/><text x="24" y="16" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">M</text>',
+ junction:'<path d="M24 1V23M2 12H46"/><circle cx="24" cy="12" r="3" fill="currentColor"/>',
+ crossing:'<path d="M2 3L46 21M2 21L46 3"/>',
+ 'no-connect':'<path d="M2 12H46M17 5L31 19M31 5L17 19"/>',
+ antenna:'<path d="M24 22V10M12 2Q24 -3 36 2M17 7Q24 3 31 7"/>',
+ voltmeter:'<path d="M2 12H12M36 12H46"/><circle cx="24" cy="12" r="12"/><text x="24" y="16" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">V</text>',
+ ammeter:'<path d="M2 12H12M36 12H46"/><circle cx="24" cy="12" r="12"/><text x="24" y="16" text-anchor="middle" font-size="12" fill="currentColor" stroke="none">A</text>'
+};
+function electricalSymbolSvg(id){
+ const drawing=NX_ELECTRICAL_VECTOR_PATHS[id]||'<rect x="8" y="3" width="32" height="18" rx="2"/><text x="24" y="16" text-anchor="middle" font-size="10" fill="currentColor" stroke="none">SYM</text>';
+ return '<svg class="nxElecVector" viewBox="0 0 48 24" role="img" aria-label="Electrical schematic symbol" xmlns="http://www.w3.org/2000/svg">'+drawing+'</svg>';
+}
 function renderAnnotations() {
   const layer = $('#annotationLayer'); if (!layer) return;
   S.annotations = CAD.annotations.normalize(S.annotations || []);
@@ -2403,13 +2434,13 @@ const NX_MATERIALS = {
 let nxMaterialDrag=null;
 function ensureMaterialPicker(){
   if(document.getElementById('nxMaterialPicker'))return;
-  const style=document.createElement('style');style.textContent='#nxMaterialPicker{position:absolute;z-index:40;left:12px;top:12px;width:min(280px,calc(100% - 24px));background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxMaterialPicker select{width:100%;max-height:38px;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}#nxMaterialPicker .nxMatHint{font-size:11px;color:#b7c4d5;margin:7px 0 2px}.nxCaption.nxElectricalLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;gap:5px;background:#102b3b;color:#e8f7ff;border:1px solid #46b8d4;border-radius:7px;padding:5px 7px;white-space:nowrap;z-index:4;font:12px Arial;box-shadow:0 2px 8px #0005}.nxElectricalLabel .nxElecGlyph{font-weight:700;font-size:19px;line-height:1;color:#72e0ff;min-width:22px;text-align:center}.nxCaption.nxMaterialLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#17283b;color:#fff;border:1px solid #e0a52b;border-radius:7px;padding:6px 9px;box-shadow:0 2px 8px #0005;white-space:nowrap;z-index:3;touch-action:none}.nxCaption.nxMaterialLabel button{margin-left:8px}#nxMaterialPicker button{margin-top:7px;width:100%}';
+  const style=document.createElement('style');style.textContent='#nxMaterialPicker{position:absolute;z-index:40;left:12px;top:12px;width:min(280px,calc(100% - 24px));background:#111b2b;color:#f4f7fb;border:1px solid #34445a;border-radius:12px;padding:10px;box-shadow:0 8px 28px #0006}#nxMaterialPicker select{width:100%;max-height:38px;padding:9px;background:#202e42;color:white;border:1px solid #52647a;border-radius:7px}#nxMaterialPicker .nxMatHint{font-size:11px;color:#b7c4d5;margin:7px 0 2px}.nxCaption.nxElectricalLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:flex;align-items:center;gap:5px;background:#102b3b;color:#e8f7ff;border:1px solid #46b8d4;border-radius:7px;padding:5px 7px;white-space:nowrap;z-index:4;font:12px Arial;box-shadow:0 2px 8px #0005}.nxElectricalLabel .nxElecVector{width:54px;height:28px;flex:0 0 54px;color:#72e0ff;overflow:visible}.nxElectricalLabel .nxElecVector path,.nxElectricalLabel .nxElecVector circle,.nxElectricalLabel .nxElecVector rect{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxCaption.nxMaterialLabel{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#17283b;color:#fff;border:1px solid #e0a52b;border-radius:7px;padding:6px 9px;box-shadow:0 2px 8px #0005;white-space:nowrap;z-index:3;touch-action:none}.nxCaption.nxMaterialLabel button{margin-left:8px}#nxMaterialPicker button{margin-top:7px;width:100%}';
   document.head.appendChild(style);
   const panel=document.createElement('div');panel.id='nxMaterialPicker';panel.innerHTML='<b>Material callouts</b><select id="nxMaterialSelect" size="1"><option value="">Choose a material…</option></select><div class="nxMatHint">Choose a material, then tap the drawing to place its label. Tap the label and drag to draw its arrow.</div><button type="button" class="btn sm" id="nxMaterialClose">Close</button>';
   const wrap=document.getElementById('vpwrap');wrap.appendChild(panel);
   const select=panel.querySelector('select');
   Object.entries(NX_MATERIALS).forEach(([group,items])=>{const opt=document.createElement('optgroup');opt.label=group;items.forEach(name=>{const o=document.createElement('option');o.value=name;o.textContent=name;opt.appendChild(o);});select.appendChild(opt);});
-  select.onchange=()=>{if(!select.value)return;nxMaterialDrag=select.value;select.value='';panel.querySelector('.nxMatHint').textContent='Tap the drawing where the material label should sit.';};
+  select.onchange=()=>{if(!select.value)return;nxElectricalPending=null;const ep=document.getElementById('nxElectricalSelect');if(ep)ep.value='';nxMaterialDrag=select.value;select.value='';panel.querySelector('.nxMatHint').textContent='Tap the drawing where the material label should sit.';};
   panel.querySelector('#nxMaterialClose').onclick=()=>panel.remove();
   const toggle=document.createElement('button');toggle.type='button';toggle.id='nxMaterialToggle';toggle.className='btn sm';toggle.textContent='＋ Material callout';toggle.style.cssText='position:absolute;z-index:35;left:12px;top:12px';toggle.onclick=()=>{ensureMaterialPicker();const p=document.getElementById('nxMaterialPicker');if(p)p.style.display=p.style.display==='none'?'block':'none';};wrap.appendChild(toggle);
   panel.style.top='54px';
@@ -2460,8 +2491,8 @@ function ensureElectricalPicker(){
   const wrap=document.getElementById('vpwrap');wrap.appendChild(panel);
   const select=panel.querySelector('select'),lookup={};
   Object.entries(NX_ELECTRICAL_SYMBOLS).forEach(([group,items])=>{const opt=document.createElement('optgroup');opt.label=group;items.forEach(([id,name,glyph])=>{lookup[id]={id,name,glyph};const o=document.createElement('option');o.value=id;o.textContent=name;opt.appendChild(o);});select.appendChild(opt);});
-  select.onchange=()=>{const item=lookup[select.value];if(!item)return;nxElectricalPending=item;panel.querySelector('#nxElecGlyphPreview').textContent=item.glyph;panel.querySelector('#nxElecNamePreview').textContent=item.name;};
-  panel.querySelector('#nxElectricalClose').onclick=()=>{panel.style.display='none';};
+  select.onchange=()=>{const item=lookup[select.value];if(!item){nxElectricalPending=null;return;}nxMaterialDrag=null;const mp=document.getElementById('nxMaterialSelect');if(mp)mp.value='';nxElectricalPending=item;panel.querySelector('#nxElecGlyphPreview').textContent=item.glyph;panel.querySelector('#nxElecNamePreview').textContent=item.name;};
+  panel.querySelector('#nxElectricalClose').onclick=()=>{panel.style.display='none';nxElectricalPending=null;select.value='';};
   const toggle=document.createElement('button');toggle.type='button';toggle.id='nxElectricalToggle';toggle.className='btn sm';toggle.textContent='＋ Electrical symbols';toggle.style.cssText='position:absolute;z-index:35;left:150px;top:12px';toggle.onclick=()=>{const p=document.getElementById('nxElectricalPicker');if(p)p.style.display=p.style.display==='none'?'block':'none';};
   wrap.appendChild(toggle);
   const layer=document.getElementById('annotationLayer');
