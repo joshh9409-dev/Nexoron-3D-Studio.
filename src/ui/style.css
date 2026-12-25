@@ -496,3 +496,21 @@ body.lists-wide #right .tabs button[data-t="lists"]{font-weight:700}
 .ppCard #pcAddFromPhotos,.pcPhotoCta{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--acc);color:white;font:700 14px var(--font);padding:10px 14px}
 .ppCard #pcAddFromPhotos:disabled{opacity:.6}.pcPhotoCta{max-width:900px;margin:14px auto 0;display:block}
 @media(max-width:720px){#partPhotoPanel{align-items:flex-end;padding:8px}#partPhotoPanel .ppCard{max-height:92dvh;border-radius:20px 20px 12px 12px;padding:18px}}
+
+/* Pro upgrade panel */
+#nexoronUpgrade{position:fixed;inset:0;z-index:120;background:rgba(4,8,15,.78);display:none;align-items:center;justify-content:center;padding:18px;overflow:auto}
+#nexoronUpgrade.open{display:flex}
+.nxUpgradeCard{position:relative;width:min(620px,100%);max-height:calc(100dvh - 36px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:0 24px 80px #0008}
+.nxUpgradeCard>small{color:var(--acc);font-weight:800;letter-spacing:.14em}
+.nxUpgradeCard h2{font-size:28px;margin:9px 42px 8px 0}
+.nxUpgradeLead{color:var(--dim);margin:0 0 20px}
+.nxUpgradeClose{position:absolute;right:15px;top:12px;border:0;background:transparent;color:var(--text);font-size:30px;cursor:pointer}
+.nxUpgradeFeatures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nxUpgradeFeatures>div{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.nxUpgradeFeatures b,.nxUpgradeFeatures span,.nxUpgradePrice span{display:block}
+.nxUpgradeFeatures span{font-size:12px;color:var(--dim);margin-top:5px;line-height:1.45}
+.nxUpgradePrice{margin:16px 0;padding:15px;border-radius:12px;border:1px solid var(--acc)}
+.nxUpgradePrice span,.nxUpgradeFoot{font-size:12px;color:var(--dim);margin-top:5px}
+.nxUpgradeCard .nxUpgradeCloseAction{width:100%;margin-top:4px}
+.nxUpgradeFoot{text-align:center}
+@media(max-width:520px){.nxUpgradeCard{padding:22px 16px}.nxUpgradeCard h2{font-size:24px}.nxUpgradeFeatures{grid-template-columns:1fr}}
