@@ -1,4 +1,5 @@
 name: Nexoron prototype checks
+# Exercises the current instance-aware assembly solver and geometry contact tests.
 
 on:
   push:
