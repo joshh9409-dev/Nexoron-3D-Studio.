@@ -2478,7 +2478,7 @@ const partPhotoPanel = document.createElement('section');
 partPhotoPanel.id='partPhotoPanel'; partPhotoPanel.setAttribute('aria-label','Add a missing part from photos');
 partPhotoPanel.innerHTML='<div class="ppCard"><button type="button" class="ppClose" aria-label="Close">×</button><small>NEXORON WORKSHOP</small><h2>Add a missing part</h2><p>Upload up to six views of the component. The existing design is supplied as context; the AI should add a new part without rebuilding the rest.</p><label for="pcPhotoFiles">Part photos</label><input id="pcPhotoFiles" type="file" accept="image/*" multiple><label for="pcPartDescription">What is it, and where does it fit?</label><textarea id="pcPartDescription" rows="3" placeholder="Example: M8 mounting bracket that attaches the motor to the base plate."></textarea><p class="ppHint">Photos do not establish exact dimensions. Confirm measurements, material and fit before manufacturing.</p><button type="button" id="pcAddFromPhotos">Add part to current design</button></div>';
 document.body.appendChild(partPhotoPanel);
-partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');
+partPhotoPanel.querySelector('.ppClose').onclick=()=>partPhotoPanel.classList.remove('open');\npartPhotoPanel.querySelector('#pcAddFromPhotos').onclick=addPartFromPhotos;
 if (CAD.mobileScan) CAD.mobileScan.init({ route: mobileShowEditor, use: startDesignFromScan });
 $$('.mobileNav [data-mobile-nav]').forEach(b => b.onclick = () => mobileRenderRoute(b.dataset.mobileNav));
 document.addEventListener('click', e => {
