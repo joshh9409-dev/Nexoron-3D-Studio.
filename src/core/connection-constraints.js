@@ -15,7 +15,8 @@
     });
     return out;
   }
-  function vec(v,fallback){return Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(+x))?v.map(Number):fallback||[0,0,0];}\n  function cleanParams(p){
+  function vec(v,fallback){return Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(+x))?v.map(Number):fallback||[0,0,0];}
+  function cleanParams(p){
     p=p&&typeof p==='object'?p:{}; const out={};
     ['angle','offset','gap','min','max'].forEach(k=>{if(Number.isFinite(+p[k]))out[k]=+p[k];});
     return out;
