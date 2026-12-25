@@ -30,7 +30,7 @@
   function moveWorld(R,delta,THREE){
     const parent=R.mesh.parent;if(!parent)return;
     const origin=new THREE.Vector3(0,0,0),p0=parent.localToWorld(origin.clone()),p1=parent.worldToLocal(p0.clone().add(delta));
-    const localDelta=p1.sub(origin);R.mesh.matrix.setPosition(R.mesh.matrix.getPosition(new THREE.Vector3()).add(localDelta));
+    const localDelta=p1.sub(origin);R.mesh.matrix.elements[12]+=localDelta.x;R.mesh.matrix.elements[13]+=localDelta.y;R.mesh.matrix.elements[14]+=localDelta.z;
     R.line.matrix.copy(R.mesh.matrix);R.mesh.matrixWorldNeedsUpdate=true;R.line.matrixWorldNeedsUpdate=true;
   }
   CAD.connectionSolver={normalize,upsert,solve};
