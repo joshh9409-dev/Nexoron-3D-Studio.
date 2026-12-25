@@ -3586,6 +3586,44 @@ sealFamilies.forEach(([kind,label,w,h,d,shape])=>{
 });
 PART_CATALOGUE.push(...SEAL_COMPONENT_PARTS);
 
+/* Magnets: 28 new editable models plus 2 existing entries = 30. */
+function magnetPart(id,name,dims,prims,note) {
+ return catalogueMeshPart('magnet-'+id,name,'Magnets',dims,'magnetic material',prims,note||'simplified magnet body geometry; polarity, grade, coating and pull force are not represented');
+}
+const MAGNET_COMPONENT_PARTS=[];
+const magnetFamilies=[
+ ['disc','Disc magnet',25,25,5,'disc'],
+ ['ring','Ring magnet',30,30,8,'ring'],
+ ['cylinder','Cylindrical magnet',12,12,25,'cylinder'],
+ ['arc','Arc segment magnet',35,20,8,'arc'],
+ ['bar','Bar magnet',50,12,8,'bar'],
+ ['flexible-strip','Flexible magnetic strip',100,20,2,'strip'],
+ ['magnetic-catch','Magnetic cabinet catch',35,18,12,'catch']
+];
+magnetFamilies.forEach(([kind,label,w,h,d,shape])=>{
+ for(let v=1;v<=4;v++){
+  const scale=.7+v*.2,W=w*scale,H=h*scale,D=d*scale;
+  const r=Math.min(W,H)*.5;
+  const prims=[];
+  if(shape==='ring'){
+   prims.push({type:'tube',base:[0,0,-D/2],axis:'+z',length:D,outer:r,inner:r*.48,seg:36});
+  } else if(shape==='disc'||shape==='cylinder'){
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r,seg:36});
+  } else if(shape==='arc'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,-D/2],axis:'+z',length:D,r:Math.min(W,H)*.35,seg:28});
+  } else if(shape==='strip'||shape==='bar'){
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+  } else {
+   prims.push({type:'box',min:[-W/2,-H/2,-D/2],max:[W/2,H/2,D/2]});
+   prims.push({type:'cylinder',base:[0,0,D/2],axis:'+z',length:D*.25,r:Math.min(W,H)*.2,seg:20});
+  }
+  MAGNET_COMPONENT_PARTS.push(magnetPart(kind+'-'+v,label+' size variant '+v,Math.round(W)+' × '+Math.round(H)+' × '+Math.round(D)+' mm',prims));
+ }
+});
+PART_CATALOGUE.push(...MAGNET_COMPONENT_PARTS);
+
+
 
 
 
