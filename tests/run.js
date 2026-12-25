@@ -54,6 +54,19 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     let threw = false; try { CAD.meshContact.analyze({},B,THREE,1); } catch(e) { threw = true; }
     ok(threw, 'invalid input should fail clearly');
   });
+  await t('detects triangle surfaces crossing through their interiors', () => {
+    const makeTriangle = points => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+      g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshBasicMaterial());
+    };
+    const A = makeTriangle([[-2,-2,0],[2,-2,0],[0,2,0]]);
+    const B = makeTriangle([[0,-1,-2],[0,-1,2],[0,2,0]]);
+    A.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    const hit = CAD.meshContact.analyze(A,B,THREE,.25);
+    near(hit.minDistance,0,1e-8);
+    eq(hit.classification,'surface-touch-or-intersection');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
