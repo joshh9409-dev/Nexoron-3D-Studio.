@@ -2426,7 +2426,7 @@ function drawCatalogue(category) {
 }
 async function addPartFromPhotos() {
   if (!S.spec) return toast('Open a design first');
-  const input = $('#pcPhotoFiles'), files = input && [...input.files].filter(f => /^image\\//.test(f.type)).slice(0, 6);
+  const input = $('#pcPhotoFiles'), files = input && [...input.files].filter(f => /^image\//.test(f.type)).slice(0, 6);
   if (!files || !files.length) return toast('Choose at least one part photo');
   const description = ($('#pcPartDescription')?.value || '').trim();
   if (!description) return toast('Describe the missing part and where it belongs');
