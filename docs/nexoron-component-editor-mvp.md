@@ -48,6 +48,15 @@ These are existing capabilities, not proof that arbitrary photographs can alread
 - Show collision / overlap warnings and allow user override.
 - Never claim a joint or fit is correct unless geometry checks verify it.
 
+### 5. Geometry-aware contact review
+
+**Prototype status:** the Check tab now uses axis-aligned bounds only as a broad-phase filter, then measures world-space triangle-surface clearance for each candidate mesh pair. It ranks actual mesh proximity and does not count a bounds-only match as contact. The core analyser samples triangle vertices and centroids against opposing triangles; large meshes are capped to a bounded triangle sample. Tests cover touching cubes, a known sub-millimetre clearance, a separated pair and invalid input. A measured surface touch can still mean either contact or interpenetration; it does not identify bolts, holes, threads or a valid mechanical joint. Automated execution is pending a confirmed CI run.
+
+- Keep broad-phase bounds separate from narrow-phase mesh-surface measurements.
+- Report the measured minimum sampled clearance and whether triangle sampling was capped.
+- Treat surface touch/intersection as a review candidate, never as proof of a joint.
+- Next accuracy step: accelerated triangle-pair proximity and explicit penetration detection, followed by reviewed connection metadata.
+
 ## Acceptance criteria for the first code milestone
 
 - A selected physical instance can be moved and rotated independently of other instances of the same part type.
