@@ -31,6 +31,29 @@ const full = M => { const man = CAD.manifoldReport(M).filter(r => r.bad), it = C
     near(q.x, 10, 1e-9); near(q.y, 20, 1e-9); near(q.z, 30, 1e-9);
   });
 
+  console.log('mesh surface contact');
+  await t('measures world-space mesh clearance rather than trusting overlapping bounds', () => {
+    const A = new THREE.Mesh(new THREE.BoxGeometry(10,10,10), new THREE.MeshBasicMaterial());
+    const B = new THREE.Mesh(new THREE.BoxGeometry(10,10,10), new THREE.MeshBasicMaterial());
+    A.position.set(0,0,0); B.position.set(10.75,0,0);
+    A.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    const nearContact = CAD.meshContact.analyze(A,B,THREE,1);
+    near(nearContact.minDistance,.75,1e-5); eq(nearContact.classification,'surface-clearance');
+    B.position.x = 14; B.updateMatrixWorld(true);
+    const separated = CAD.meshContact.analyze(A,B,THREE,1);
+    ok(separated.minDistance > 1, 'separated meshes must report their measured clearance');
+    eq(separated.classification,'separate');
+  });
+  await t('handles touching geometry and rejects missing mesh geometry', () => {
+    const A = new THREE.Mesh(new THREE.BoxGeometry(4,4,4), new THREE.MeshBasicMaterial());
+    const B = new THREE.Mesh(new THREE.BoxGeometry(4,4,4), new THREE.MeshBasicMaterial());
+    B.position.x = 4; A.updateMatrixWorld(true); B.updateMatrixWorld(true);
+    const touching = CAD.meshContact.analyze(A,B,THREE,.1);
+    near(touching.minDistance,0,1e-5);
+    eq(touching.classification,'surface-touch-or-intersection');
+    let threw = false; try { CAD.meshContact.analyze({},B,THREE,1); } catch(e) { threw = true; }
+    ok(threw, 'invalid input should fail clearly');
+  });
   console.log('display units');
   await t('inches snap to 1/16 and print as fractions', () => {
     eq(CAD.fmtInch(0), '0"'); eq(CAD.fmtInch(25.4), '1"'); eq(CAD.fmtInch(12.7), '1/2"'); eq(CAD.fmtInch(19.05), '3/4"');
