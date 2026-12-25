@@ -2733,7 +2733,7 @@ document.addEventListener('click', e => {
   const docButton = e.target.closest('[data-open-doc]');
   if (docButton) { openDoc(docButton.dataset.openDoc); mobileShowEditor(); }
 });
-if (window.matchMedia && matchMedia('(max-width: 720px)').matches) mobileRenderRoute('home');
+if (window.matchMedia && matchMedia('(max-width: 820px)').matches) mobileRenderRoute('home');
 applyNavMode();
 let exAnim = null;
 addEventListener('keydown', e => {
@@ -2864,7 +2864,7 @@ function boot() {
     }
     if (CAD.makeGuide) window.__guide = CAD.makeGuide({ T, S, CAD, renderer, scene, camera, getMat, geomOf, TEX, toast, deliver, safe });
     await resumeShopJobIfAny();
-    if (window.matchMedia && matchMedia('(max-width: 720px)').matches && mobileRouteName !== 'editor') await mobileRenderRoute(mobileRouteName);
+    if (window.matchMedia && matchMedia('(max-width: 820px)').matches && mobileRouteName !== 'editor') await mobileRenderRoute(mobileRouteName);
     lb.style.width = '100%'; setTimeout(() => {
       $('#loading').style.display = 'none'; S.need = true;
       if (!hasSeenWhatsNew()) showWhatsNew();
