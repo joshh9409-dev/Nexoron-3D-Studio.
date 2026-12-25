@@ -19,6 +19,8 @@ These are existing capabilities, not proof that arbitrary photographs can alread
 
 ### 1. Safe component transforms
 
+**Prototype status:** the first implementation slice is now on `nexoron/component-editor-mvp`. It adds numeric per-instance XYZ translation and XYZ rotation controls in the Inspect panel, stores overrides separately from part definitions, applies them after authored placement, and includes the override map in undo/redo and workspace export. The reset control clears only the selected instance override. Automated unit coverage was added for keying, normalization and transform composition. A full test run has not yet been executed in this environment.
+
 - Add per-instance transform overrides (translation and rotation) without mutating the source geometry.
 - Support move, rotate, reset-to-origin and numeric XYZ / angle entry.
 - Keep transforms in the saved project and include them in undo/redo.
